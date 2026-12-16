@@ -1,0 +1,108 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isOptionalBoundedString(data, fieldName, maxLength) {
+      return !(fieldName in data) ||
+        data[fieldName] == null ||
+        (data[fieldName] is string && data[fieldName].size() <= maxLength);
+    }
+
+    function isValidUserProfileFields(uid) {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoUrl',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasAll(['uid', 'createdAt', 'updatedAt']) &&
+        data.uid is string &&
+        data.uid == uid &&
+        data.uid == request.auth.uid &&
+        isOptionalBoundedString(data, 'displayName', 100) &&
+        isOptionalBoundedString(data, 'email', 254) &&
+        isOptionalBoundedString(data, 'photoUrl', 1024);
+    }
+
+    function isValidCloudPreferencesFields(uid) {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'uid',
+          'cloudEnabled',
+          'allowCloudProcessing',
+          'allowUnclassifiedInCloud',
+          'preferredCloudModelId',
+          'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'uid',
+          'cloudEnabled',
+          'allowCloudProcessing',
+          'allowUnclassifiedInCloud',
+          'preferredCloudModelId',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        data.uid == uid &&
+        data.uid == request.auth.uid &&
+        data.cloudEnabled is bool &&
+        data.allowCloudProcessing is bool &&
+        data.allowUnclassifiedInCloud is bool &&
+        data.preferredCloudModelId is string &&
+        data.preferredCloudModelId.size() <= 100 &&
+        data.updatedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+
+      allow create: if isOwner(uid) &&
+        isValidUserProfileFields(uid) &&
+        request.resource.data.createdAt is timestamp &&
+        request.resource.data.updatedAt is timestamp &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(uid) &&
+        isValidUserProfileFields(uid) &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt is timestamp &&
+        request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+
+      match /settings/cloud_preferences {
+        allow get: if isOwner(uid);
+        allow list: if false;
+
+        allow create: if isOwner(uid) &&
+          isValidCloudPreferencesFields(uid);
+
+        allow update: if isOwner(uid) &&
+          isValidCloudPreferencesFields(uid) &&
+          request.resource.data.uid == resource.data.uid;
+
+        allow delete: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

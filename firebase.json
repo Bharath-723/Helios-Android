@@ -1,0 +1,16 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "edition": "enterprise",
+    "database": "default",
+    "location": "asia-south1"
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8080,
+      "edition": "enterprise"
+    },
+    "singleProjectMode": true
+  }
+}

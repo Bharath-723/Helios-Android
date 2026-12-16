@@ -1,0 +1,39 @@
+*.iml
+.gradle/
+.kotlin/
+.idea/
+/local.properties
+local.properties
+/build
+/app/build
+/captures
+.externalNativeBuild/
+.cxx/
+
+# Firebase & signing / local secrets (must never be committed)
+app/google-services.json
+**/google-services.json
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+*service-account*.json
+*credentials*.json
+
+# On-device model weights
+*.litertlm
+*.tflite
+*.gguf
+*.task
+
+# Node, Firebase emulator, logs, OS metadata
+firebase-rules-tests/node_modules/
+.firebase/
+*.log
+firestore-debug.log
+firebase-debug.log
+.DS_Store
+Thumbs.db
