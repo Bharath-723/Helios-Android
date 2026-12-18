@@ -18,7 +18,8 @@ sealed interface ModelExecutionResult {
     data class Failure(
         val requestId: String,
         val modelId: String?,
-        val reason: String
+        val reason: String,
+        val isTimeout: Boolean = false,
     ) : ModelExecutionResult
 }
 

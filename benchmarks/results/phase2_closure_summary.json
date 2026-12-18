@@ -1,0 +1,41 @@
+{
+  "milestone": "M9 Phase 2.1 — Experimental Evaluation Closure",
+  "dataset_sha256": "90df52afb44f2a938ecb74aa26f4cfc8213e37184cb5d81df724e288d0e2453d",
+  "source_manifest_sha256": "bf36d85ed9201d8c6c2a602d5056b9a0cb3261697f79948f6ae85f320d09b5f",
+  "corrected_counts": {
+    "jvm_fresh_suite_totals": {"suites": 35, "tests": 249, "passed": 249, "failed": 0, "skipped": 0, "note": "Mocked cloud 34 tests are already included inside these 249 tests (not additive)."},
+    "instrumented_phase1_reused": {"suites": 11, "tests": 32, "passed": 32, "failed": 0, "note": "Executed in Phase 1 against identical frozen APK SHA-256."},
+    "original_harness_category_counts": {"fully_passing_categories": 12, "partially_passing_categories": 8, "total": 20},
+    "reconciled_category_counts": {"fully_passing_categories": 18, "partially_passing_categories": 2, "total": 20},
+    "reliability_matrix_14_rows": {
+      "physical_rmx3521_pass": 7,
+      "physical_rmx3521_pass_with_finding": 1,
+      "physical_rmx3521_blocked": 1,
+      "non_physical_pass": 5,
+      "total": 14,
+      "r6_launch_app_termination_note": "R6 (FN-RC-02) tested via SEEDED_EXECUTING_STATE_AM_START on RMX3521 + M8Phase3FaultInjectionInstrumentedTest.scenarioB, not live interruption mid-Settings intent."
+    }
+  },
+  "memory_and_throughput_distinctions": {
+    "local_active_decode_pss_kb": 1748707,
+    "local_active_decode_rss_kb": 1760112,
+    "device_total_ram_kb": 7788712,
+    "litert_native_tokenizer_tok_per_s": "UNAVAILABLE (tokenizerDecodeTok=null in LiteRT-LM 0.16.1 telemetry)",
+    "litert_streamed_chunks_per_s_workload_a_median": 3.677,
+    "litert_streamed_chunks_per_s_workload_b_median": 3.956
+  },
+  "documented_engineering_limitations": [
+    "Five RuleBasedTaskPlanner phrasing gaps: FN-DV-04, FN-DV-05, FN-NS-02, FN-NS-03, FN-NS-05.",
+    "Unconstrained local decode anomaly: 181,358 ms / 699 chunks / 3,187 chars observed on prior offline open-ended table prompt.",
+    "No explicitly configured local generation limits: AppContainer leaves maxNumTokens=null and DefaultLiteRtEngineSession leaves ConversationConfig.maxOutputToken=null.",
+    "LiteRT-LM 0.16.1 bytecode defaults inspected from AAR: Backend.CPU() leaves threadCount=null & numOfThreads=null (empirically 408% CPU on 8-core Snapdragon 680), EngineConfig maxNumTokens=null delegates to model/engine default, ConversationConfig() defaults samplerConfig=null, maxOutputToken=null, thinkingConfig=null, automaticToolCalling=false.",
+    "High active CPU inference memory footprint: 1,748,707 KB (~1,707.7 MiB) active PSS (+1,571.4 MiB delta over 139,635 KB unloaded baseline; 1,234,774 KB loaded idle PSS).",
+    "Cancellation latency ~3,378 ms post-tap (3,539 ms including adb tap dispatch + 150 ms UI poll) due to synchronous LiteRT native teardown.",
+    "Single-turn inference only: LiteRtLmLocalModelExecutor passes single request.rawText; OkHttpCloudModelExecutor passes 1 USER message without conversation history.",
+    "Missing sensitive-cloud consent UI: presentation layer never sets RoutingConstraints.allowSensitiveCloud=true.",
+    "One-way Firestore preference synchronization: CloudSettingsViewModel calls saveCloudPreferences() but startup does not hydrate CloudEndpointConfig from getCloudPreferences().",
+    "Unavailable native tokenizer token counters (tokenizerPrefillTok=null, tokenizerDecodeTok=null) from LiteRT-LM 0.16.1 here.",
+    "No calibrated energy/power-rail measurements on unprivileged RMX3521.",
+    "Production Cloud Run deployment and genuine live Gemini evaluation BLOCKED (no GCP billing account; RMX3521 Firebase Auth signed out)."
+  ]
+}

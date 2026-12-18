@@ -1,0 +1,37 @@
+{
+  "milestone": "M9 Phase 2 — Controlled Benchmark Execution and Experimental Evaluation",
+  "project": "HELIOS Android (com.helios.mobile)",
+  "branch": "feature/m7-phase-1-core-tools",
+  "device": {
+    "model": "Realme RMX3521",
+    "android_version": "14",
+    "api_level": 34,
+    "soc": "Snapdragon 680 / Adreno 610",
+    "abis": ["arm64-v8a", "armeabi-v7a", "armeabi"],
+    "ram_total_kb": 7788712
+  },
+  "software_baseline": {
+    "apk_version_code": 1,
+    "apk_version_name": "1.0",
+    "min_sdk": 26,
+    "target_sdk": 36,
+    "room_schema_version": 3,
+    "litert_lm_version": "0.16.1",
+    "local_backend": "CPU",
+    "local_model_id": "gemma3-1b-it-int4",
+    "local_model_bytes": 584417280,
+    "local_model_sha256": "1325ae366d31950f137c9c357b9fa89448b76998180c08ceaca78bba98be",
+    "cloud_backend_health": "http://127.0.0.1:8080/health HTTP 200 (v0.5.0 development)",
+    "cloud_configured_default_model": "gemini-3.5-flash-lite",
+    "genuine_cloud_status": "BLOCKED (device Firebase Auth signed out; Cloud Run blocked by no GCP billing account)"
+  },
+  "frozen_hashes": {
+    "dataset_sha256": "90df52afb44f2a938ecb74aa26f4cfc8213e37184cb5d81df724e288d0e2453d",
+    "schema_sha256": "23ba8b4c23b7eedd695e4deb8f7ada76d6dab53e7e846671ae26da4607b0e845",
+    "source_manifest_sha256": "bf36d85ed9201d8c6c2a602d5056b9a0cb3261697f79948f6ae85f320d09b5f",
+    "source_manifest_files": 192,
+    "debug_apk_sha256": "c2767bae7b59ebdf29fc95266e57430454c045c456cd75e419cab5a5cbd2cd78",
+    "android_test_apk_sha256": "d2b25c5b10b0fbe581ca2c6f2c87dd109c6a6f460972aeb53c6f90e8496a8fca"
+  },
+  "statistical_protocol_note": "Small samples (N=5..10) report exact raw observations, median, min, max; any descriptive p90 value on N<20 is descriptive only and not statistically robust."
+}

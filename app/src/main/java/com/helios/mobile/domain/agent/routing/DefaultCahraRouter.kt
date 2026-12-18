@@ -267,6 +267,16 @@ class DefaultCahraRouter : CahraRouter {
             PrivacyLevel.PUBLIC, PrivacyLevel.STANDARD -> Unit
         }
 
+        if (request.explicitOfflineOnly) {
+            return RouteCheck.Rejected(
+                RejectedRoute(
+                    route = ExecutionRoute.CLOUD_MODEL,
+                    reason = RoutingReason.EXPLICIT_OFFLINE_DIRECTIVE,
+                    detail = "Explicit offline directive prohibits cloud execution and fallback."
+                )
+            )
+        }
+
         if (!context.constraints.allowCloudProcessing) {
             return RouteCheck.Rejected(
                 RejectedRoute(

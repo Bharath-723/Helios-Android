@@ -1,10 +1,14 @@
 package com.helios.mobile.domain.agent.routing
 
 import com.helios.mobile.domain.agent.model.AgentRequest
+import com.helios.mobile.domain.agent.model.IntentCategory
 import com.helios.mobile.domain.agent.planner.PlanningResult
 import com.helios.mobile.domain.agent.routing.model.PrivacyLevel
 import com.helios.mobile.domain.agent.routing.model.RoutingRequest
 import com.helios.mobile.domain.agent.routing.model.TaskComplexity
+import com.helios.mobile.domain.agent.tool.ClipboardWriteTool
+import com.helios.mobile.domain.agent.tool.InstalledAppsTool
+import com.helios.mobile.domain.agent.tool.LaunchAppTool
 
 /**
  * Extracts routing features ([TaskComplexity], [PrivacyLevel], approximate context token budget,
@@ -25,40 +29,49 @@ interface RequestAnalyzer {
 class RuleBasedRequestAnalyzer : RequestAnalyzer {
 
     override fun analyze(request: AgentRequest, planningResult: PlanningResult): RoutingRequest {
-        val trimmed = request.rawText.trim()
-        val estimatedTokens = estimateTokens(trimmed)
-        val privacyLevel = classifyPrivacy(trimmed, planningResult)
-        val complexity = classifyComplexity(trimmed, planningResult)
+        val directive = OfflineDirectiveParser.parse(request.rawText)
+        val explicitOffline = request.explicitOfflineOnly || directive.explicitOfflineOnly
+        val analysisText = if (directive.explicitOfflineOnly) {
+            directive.effectivePrompt
+        } else {
+            request.rawText.trim()
+        }
+        val estimatedTokens = estimateTokens(analysisText)
+        val privacyLevel = classifyPrivacy(analysisText, planningResult)
+        val complexity = classifyComplexity(analysisText, planningResult)
 
         return when (planningResult) {
             is PlanningResult.Planned -> RoutingRequest(
                 requestId = request.id,
-                rawText = trimmed,
+                rawText = analysisText,
                 complexity = complexity,
                 privacyLevel = privacyLevel,
                 estimatedContextTokens = estimatedTokens,
                 hasMatchingTool = true,
-                matchedToolIds = planningResult.plan.steps.map { it.toolId }
+                matchedToolIds = planningResult.plan.steps.map { it.toolId },
+                explicitOfflineOnly = explicitOffline,
             )
 
             is PlanningResult.ClarificationNeeded -> RoutingRequest(
                 requestId = request.id,
-                rawText = trimmed,
+                rawText = analysisText,
                 complexity = complexity,
                 privacyLevel = privacyLevel,
                 estimatedContextTokens = estimatedTokens,
                 hasMatchingTool = false,
                 needsClarification = true,
-                clarificationPrompt = planningResult.prompt
+                clarificationPrompt = planningResult.prompt,
+                explicitOfflineOnly = explicitOffline,
             )
 
             else -> RoutingRequest(
                 requestId = request.id,
-                rawText = trimmed,
+                rawText = analysisText,
                 complexity = complexity,
                 privacyLevel = privacyLevel,
                 estimatedContextTokens = estimatedTokens,
-                hasMatchingTool = false
+                hasMatchingTool = false,
+                explicitOfflineOnly = explicitOffline,
             )
         }
     }
@@ -69,7 +82,16 @@ class RuleBasedRequestAnalyzer : RequestAnalyzer {
             return PrivacyLevel.SENSITIVE
         }
         if (planningResult is PlanningResult.Planned) {
-            return PrivacyLevel.PUBLIC
+            val isPrivacySensitiveSystemTool =
+                planningResult.intent.category == IntentCategory.SYSTEM_INSTALLED_APPS ||
+                    planningResult.intent.category == IntentCategory.SYSTEM_APP_LAUNCH ||
+                    planningResult.intent.category == IntentCategory.SYSTEM_CLIPBOARD_WRITE ||
+                    planningResult.plan.steps.any {
+                        it.toolId == InstalledAppsTool.TOOL_ID ||
+                            it.toolId == LaunchAppTool.TOOL_ID ||
+                            it.toolId == ClipboardWriteTool.TOOL_ID
+                    }
+            return if (isPrivacySensitiveSystemTool) PrivacyLevel.SENSITIVE else PrivacyLevel.PUBLIC
         }
         // Conservative default when no sensitive markers match; prohibits cloud by default.
         return PrivacyLevel.UNCLASSIFIED

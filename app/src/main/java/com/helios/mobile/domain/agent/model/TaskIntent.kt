@@ -5,6 +5,12 @@ package com.helios.mobile.domain.agent.model
  */
 enum class IntentCategory {
     CAPABILITY_INQUIRY,
+    SYSTEM_DEVICE_INFO,
+    SYSTEM_BATTERY_STATUS,
+    SYSTEM_NETWORK_STATUS,
+    SYSTEM_INSTALLED_APPS,
+    SYSTEM_APP_LAUNCH,
+    SYSTEM_CLIPBOARD_WRITE,
     UNSUPPORTED,
     INVALID_INPUT
 }

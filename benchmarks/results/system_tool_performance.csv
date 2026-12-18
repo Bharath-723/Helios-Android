@@ -1,0 +1,8 @@
+tool_id,confirmation_required,n_measured,warmup_ms,median_ms,min_ms,max_ms,p90_descriptive_only_ms,raw_observations_ms,deny_checked,measurement_tier,notes
+capability_info,false,10,null,136.0,100,240,171,"[240, 171, 158, 119, 133, 127, 157, 139, 100, 101]",n/a,PHYSICAL_RMX3521,Read-only capability summary via task_executions duration
+device_info,false,10,null,135.0,102,213,202,"[118, 138, 130, 213, 136, 134, 119, 146, 202, 102]",n/a,PHYSICAL_RMX3521,Verified RMX3521 Android 14 API 34 7.43GB RAM vs getprop/MemTotal
+battery_status,false,10,236,131.0,92,187,178,"[100, 187, 116, 169, 146, 92, 111, 154, 106, 178]",n/a,PHYSICAL_RMX3521,Verified 24% USB charging vs dumpsys battery
+network_status,false,10,null,103.5,83,157,152,"[152, 107, 105, 89, 87, 102, 96, 157, 83, 109]",n/a,PHYSICAL_RMX3521,Verified Wi-Fi validated online + Offline disconnected vs svc wifi/data
+installed_apps,false,10,3028,490.0,129,917,855,"[917, 216, 855, 275, 840, 159, 742, 156, 705, 129]",n/a,PHYSICAL_RMX3521,Deduped 133 launcher entries from 274 activity intents; cold F1=3943ms F2=3028ms
+clipboard_write,true,5,null,5476.0,5422,5535,5535,"[5535, 5446, 5422, 5476, 5485]",1 (5410ms),PHYSICAL_RMX3521,Includes ~5.3s automated UI confirmation dump+tap wait; Deny produced zero writes; Approve succeeded 5/5
+launch_app,true,5,null,5469.0,5432,5570,5570,"[5508, 5432, 5570, 5460, 5469]",1 (5340ms),PHYSICAL_RMX3521,Includes ~5.3s automated UI confirmation wait; Deny blocked launch; Approve launched com.android.settings foreground 5/5

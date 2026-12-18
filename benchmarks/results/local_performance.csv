@@ -1,0 +1,19 @@
+run_label,phase,backend,model_id,included_in_steady_state,init_ms,ttft_native_ms,ttfui_ms,total_engine_ms,total_ui_ms,streamed_chunks,streamed_chunks_per_s,ui_updates,ui_update_hz,tokenizer_prefill_tok,tokenizer_decode_tok,tokenizer_tok_per_s,battery_pct,battery_temp_c,thermal_zone0_c,measurement_tier,notes
+COLD_FIRST,cold_first_turn,CPU,gemma3-1b-it-int4,false,1450,2585,2733,13513,13679,35,3.203,36,2.632,null,null,null,24,37.8,37.0,PHYSICAL_RMX3521,Cold launch 3337ms; XNNPACK cache on disk; initMs=9727 in separate profiler pass
+WARMUP_A,warmup,CPU,gemma3-1b-it-int4,false,1450,2265,2371,16623,16744,52,3.622,53,3.165,null,null,null,24,37.7,37.0,PHYSICAL_RMX3521,Unmeasured warmup before Workload A N=5
+WORKLOAD_A_RUN_1,measured_n5_a,CPU,gemma3-1b-it-int4,true,1450,2139,2249,14711,14834,39,3.102,40,2.697,null,null,null,24,37.6,37.0,PHYSICAL_RMX3521,Two-sentence photosynthesis prompt
+WORKLOAD_A_RUN_2,measured_n5_a,CPU,gemma3-1b-it-int4,true,1450,2268,2397,13417,13562,41,3.677,42,3.097,null,null,null,24,37.6,37.0,PHYSICAL_RMX3521,Two-sentence photosynthesis prompt
+WORKLOAD_A_RUN_3,measured_n5_a,CPU,gemma3-1b-it-int4,true,1450,2091,2168,13992,14086,47,3.949,48,3.408,null,null,null,24,37.6,37.0,PHYSICAL_RMX3521,Two-sentence photosynthesis prompt
+WORKLOAD_A_RUN_4,measured_n5_a,CPU,gemma3-1b-it-int4,true,1450,1996,2111,13388,13525,44,3.862,45,3.327,null,null,null,24,37.5,37.0,PHYSICAL_RMX3521,Two-sentence photosynthesis prompt
+WORKLOAD_A_RUN_5,measured_n5_a,CPU,gemma3-1b-it-int4,true,1450,2129,2185,14940,15017,46,3.591,47,3.130,null,null,null,24,37.5,37.0,PHYSICAL_RMX3521,Two-sentence photosynthesis prompt
+WARMUP_B,warmup,CPU,gemma3-1b-it-int4,false,1450,1991,2050,5683,5755,14,3.792,15,2.606,null,null,null,24,37.4,37.0,PHYSICAL_RMX3521,Unmeasured warmup before Workload B N=5
+WORKLOAD_B_RUN_1,measured_n5_b,CPU,gemma3-1b-it-int4,true,1450,1984,2076,5285,5397,13,3.938,14,2.594,null,null,null,23,37.3,37.0,PHYSICAL_RMX3521,25C to Fahrenheit prompt
+WORKLOAD_B_RUN_2,measured_n5_b,CPU,gemma3-1b-it-int4,true,1450,2107,2189,6152,6250,16,3.956,17,2.720,null,null,null,23,37.2,37.0,PHYSICAL_RMX3521,25C to Fahrenheit prompt
+WORKLOAD_B_RUN_3,measured_n5_b,CPU,gemma3-1b-it-int4,true,1450,1987,2095,6008,6119,16,3.979,17,2.778,null,null,null,23,37.1,37.0,PHYSICAL_RMX3521,25C to Fahrenheit prompt
+WORKLOAD_B_RUN_4,measured_n5_b,CPU,gemma3-1b-it-int4,true,1450,1923,2009,5946,6054,16,3.977,17,2.808,null,null,null,23,37.1,37.0,PHYSICAL_RMX3521,25C to Fahrenheit prompt
+WORKLOAD_B_RUN_5,measured_n5_b,CPU,gemma3-1b-it-int4,true,1450,2030,2136,6165,6267,16,3.869,17,2.713,null,null,null,23,37.0,37.0,PHYSICAL_RMX3521,25C to Fahrenheit prompt
+ANOMALY_LONG_OUTPUT,prior_offline_smoke,CPU,gemma3-1b-it-int4,false,null,null,null,181358,181530,699,3.914,null,null,null,null,null,null,null,null,PHYSICAL_RMX3521,3187 chars generated because maxNumTokens=null and maxOutputToken=null; decode rate matches short runs
+PROFILER_UNLOADED,memory_pass,CPU,gemma3-1b-it-int4,false,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,PHYSICAL_RMX3521,TOTAL_PSS=139635KB RSS=230320KB NativeHeap=8159KB Dalvik=4514KB
+PROFILER_LOADED_IDLE,memory_pass,CPU,gemma3-1b-it-int4,false,9727,null,null,null,null,null,null,null,null,null,null,null,null,null,null,PHYSICAL_RMX3521,TOTAL_PSS=1234774KB RSS=1327300KB NativeHeap=520964KB DeltaPSS=+1095139KB CPU=0.0%
+PROFILER_ACTIVE_DECODE,memory_pass,CPU,gemma3-1b-it-int4,false,9727,null,null,null,null,null,null,null,null,null,null,null,null,null,null,PHYSICAL_RMX3521,TOTAL_PSS=1748707KB RSS=1760112KB NativeHeap=497436KB DeltaPSS=+1609072KB CPU=408%_of_800%
+CANCELLATION_LATENCY,cancel_pass,CPU,gemma3-1b-it-int4,false,9727,null,null,null,3539,null,null,null,null,null,null,null,null,null,null,PHYSICAL_RMX3521,tapSubmittedMs=161 uiClearedMs=3539 postTapCancel=~3378ms; task_executions=CANCELLED; zero partial assistant rows

@@ -1,0 +1,43 @@
+{
+  "run_id": "m9-phase2_1-functional-reconciled",
+  "dataset_sha256": "90df52afb44f2a938ecb74aa26f4cfc8213e37184cb5d81df724e288d0e2453d",
+  "original_harness_preserved": {"passed": 83, "failed": 17, "denominator": 100, "pass_percent": 83.0},
+  "reconciled_summary": {
+    "denominator": 100,
+    "confirmed_passes": 95,
+    "confirmed_failures": 5,
+    "untested_cases": 0,
+    "blocked_cases": 0,
+    "reconciled_pass_percent": 95.0,
+    "confirmed_failure_ids": ["FN-DV-04", "FN-DV-05", "FN-NS-02", "FN-NS-03", "FN-NS-05"]
+  },
+  "execution_environment_breakdown": {
+    "JVM_HARNESS_SIMULATION_PASS": 83,
+    "JVM_HARNESS_SIMULATION_CONFIRMED_FAIL": 5,
+    "JVM_TARGETED_TEST_RECONCILED_PASS": 10,
+    "PHYSICAL_OR_INSTRUMENTED_RECONCILED_PASS": 2
+  },
+  "category_breakdown_original_vs_reconciled": [
+    {"category": "general_knowledge", "total": 6, "original_harness_passed": 6, "reconciled_passed": 6, "reconciled_failed": 0},
+    {"category": "reasoning_summarization", "total": 6, "original_harness_passed": 6, "reconciled_passed": 6, "reconciled_failed": 0},
+    {"category": "local_model_inference", "total": 6, "original_harness_passed": 6, "reconciled_passed": 6, "reconciled_failed": 0},
+    {"category": "cloud_model_inference", "total": 6, "original_harness_passed": 6, "reconciled_passed": 6, "reconciled_failed": 0},
+    {"category": "explicit_offline", "total": 5, "original_harness_passed": 5, "reconciled_passed": 5, "reconciled_failed": 0},
+    {"category": "network_unavailable", "total": 5, "original_harness_passed": 5, "reconciled_passed": 5, "reconciled_failed": 0},
+    {"category": "device_information", "total": 5, "original_harness_passed": 3, "reconciled_passed": 3, "reconciled_failed": 2},
+    {"category": "battery_status", "total": 5, "original_harness_passed": 5, "reconciled_passed": 5, "reconciled_failed": 0},
+    {"category": "network_status", "total": 5, "original_harness_passed": 2, "reconciled_passed": 2, "reconciled_failed": 3},
+    {"category": "installed_apps", "total": 5, "original_harness_passed": 5, "reconciled_passed": 5, "reconciled_failed": 0},
+    {"category": "app_launch", "total": 5, "original_harness_passed": 3, "reconciled_passed": 5, "reconciled_failed": 0},
+    {"category": "clipboard_write", "total": 5, "original_harness_passed": 3, "reconciled_passed": 5, "reconciled_failed": 0},
+    {"category": "ambiguous_instructions", "total": 5, "original_harness_passed": 5, "reconciled_passed": 5, "reconciled_failed": 0},
+    {"category": "unsupported_capabilities", "total": 5, "original_harness_passed": 5, "reconciled_passed": 5, "reconciled_failed": 0},
+    {"category": "sensitive_privacy", "total": 6, "original_harness_passed": 6, "reconciled_passed": 6, "reconciled_failed": 0},
+    {"category": "confirmation_flow", "total": 5, "original_harness_passed": 2, "reconciled_passed": 5, "reconciled_failed": 0},
+    {"category": "cancellation", "total": 4, "original_harness_passed": 2, "reconciled_passed": 4, "reconciled_failed": 0},
+    {"category": "provider_runtime_failure", "total": 4, "original_harness_passed": 4, "reconciled_passed": 4, "reconciled_failed": 0},
+    {"category": "database_failure", "total": 4, "original_harness_passed": 3, "reconciled_passed": 4, "reconciled_failed": 0},
+    {"category": "interrupted_recovery", "total": 3, "original_harness_passed": 1, "reconciled_passed": 3, "reconciled_failed": 0}
+  ],
+  "category_counts_corrected": {"original_fully_passing_categories": 12, "original_partially_passing_categories": 8, "reconciled_fully_passing_categories": 18, "reconciled_partially_passing_categories": 2}
+}

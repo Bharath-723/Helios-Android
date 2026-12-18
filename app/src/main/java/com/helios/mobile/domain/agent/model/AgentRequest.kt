@@ -6,5 +6,7 @@ package com.helios.mobile.domain.agent.model
 data class AgentRequest(
     val id: String,
     val rawText: String,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val userMessageId: String? = null,
+    val explicitOfflineOnly: Boolean = false,
 )

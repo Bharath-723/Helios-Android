@@ -23,6 +23,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -43,6 +44,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.helios.mobile.domain.agent.memory.ExecutionTaskStatus
+import com.helios.mobile.domain.agent.model.AgentErrorCode
+import com.helios.mobile.domain.agent.model.FailureContext
+import com.helios.mobile.domain.agent.routing.model.ExecutionRoute
 import com.helios.mobile.domain.agent.routing.model.RoutingMetadata
 import com.helios.mobile.domain.auth.AuthState
 import com.helios.mobile.domain.cloud.CloudEndpointConfig
@@ -55,6 +60,8 @@ import com.helios.mobile.presentation.auth.AuthStatusChip
 import com.helios.mobile.presentation.cloud.CloudStatusChip
 import com.helios.mobile.presentation.model.LocalModelStatusChip
 import com.helios.mobile.ui.theme.HeliosTheme
+import java.text.DateFormat
+import java.util.Date
 
 /**
  * Stateless chat screen displaying the HELIOS header, user/assistant messages,
@@ -72,6 +79,9 @@ fun HeliosScreen(
     onDismissFailedMessage: (String) -> Unit = {},
     onDismissStorageError: () -> Unit = {},
     onDismissAgentStatus: () -> Unit = {},
+    onDismissRecoveryTask: (String) -> Unit = {},
+    onRetryPendingResponse: (String) -> Unit = {},
+    onDismissLegacyMissingReply: (String) -> Unit = {},
     localModelStatus: LocalModelStatus? = null,
     localRuntimeState: LocalRuntimeState = LocalRuntimeState.Unloaded,
     onOpenModelManager: () -> Unit = {},
@@ -82,6 +92,8 @@ fun HeliosScreen(
     authState: AuthState? = null,
     onOpenAuthDialog: () -> Unit = {},
     onCancelProcessing: () -> Unit = {},
+    onApprovePendingConfirmation: (String) -> Unit = {},
+    onDenyPendingConfirmation: (String) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
@@ -223,10 +235,68 @@ fun HeliosScreen(
                 }
             }
 
+            uiState.pendingConfirmation?.let { pending ->
+                Spacer(modifier = Modifier.height(8.dp))
+                PendingConfirmationCard(
+                    confirmation = pending,
+                    isProcessing = uiState.isProcessing,
+                    onApprove = { onApprovePendingConfirmation(pending.confirmationId) },
+                    onDeny = { onDenyPendingConfirmation(pending.confirmationId) },
+                )
+            }
+
+            if (uiState.pendingAssistantResponses.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    uiState.pendingAssistantResponses.forEach { pendingResponse ->
+                        PendingResponseBanner(
+                            pending = pendingResponse,
+                            onRetrySave = { onRetryPendingResponse(pendingResponse.requestId) },
+                        )
+                    }
+                }
+            }
+
+            if (uiState.legacyMissingReplies.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    uiState.legacyMissingReplies.forEach { legacy ->
+                        LegacyMissingReplyBanner(
+                            legacy = legacy,
+                            onDismiss = { onDismissLegacyMissingReply(legacy.requestId) },
+                        )
+                    }
+                }
+            }
+
+            if (uiState.recoveryTasks.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    uiState.recoveryTasks.forEach { recoveryTask ->
+                        RecoveryTaskBanner(
+                            task = recoveryTask,
+                            onDismiss = { onDismissRecoveryTask(recoveryTask.requestId) },
+                        )
+                    }
+                }
+            }
+
+            if (uiState.acknowledgedAttentionTasks.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                AcknowledgedAttentionDrawer(tasks = uiState.acknowledgedAttentionTasks)
+            }
+
             uiState.agentStatus?.let { status ->
                 Spacer(modifier = Modifier.height(8.dp))
                 AgentStatusBanner(
                     status = status,
+                    failureContext = uiState.lastFailureContext,
                     onDismiss = onDismissAgentStatus,
                     onCancelProcessing = onCancelProcessing,
                 )
@@ -240,6 +310,7 @@ fun HeliosScreen(
                     uiState.failedMessages.forEach { failedMessage ->
                         FailedMessageBanner(
                             message = failedMessage,
+                            executionContext = uiState.failedMessageDetails[failedMessage.id],
                             onRetry = { onRetryFailedMessage(failedMessage.id) },
                             onRestore = { onRestoreFailedMessage(failedMessage) },
                             onDismiss = { onDismissFailedMessage(failedMessage.id) }
@@ -509,6 +580,7 @@ internal fun isViewportNearBottom(
 @Composable
 private fun AgentStatusBanner(
     status: AgentUiStatus,
+    failureContext: FailureContext? = null,
     onDismiss: () -> Unit,
     onCancelProcessing: () -> Unit = {},
 ) {
@@ -579,6 +651,28 @@ private fun AgentStatusBanner(
         }
 
         is AgentUiStatus.Failed -> {
+            val context = failureContext
+            val headerTitle = when {
+                context?.code == AgentErrorCode.UNCERTAIN_OUTCOME -> "Uncertain side-effect outcome"
+                (context?.completedStepsCount ?: 0) > 0 -> "Partial execution failure"
+                context?.code == AgentErrorCode.TIMEOUT -> "Request timed out"
+                context?.code == AgentErrorCode.VERIFICATION_FAILED -> "Verification failed"
+                context?.code == AgentErrorCode.CONFIRMATION_REQUIRED -> "Confirmation required"
+                context?.code == AgentErrorCode.DURABLE_STATE_FAILURE -> "Execution state not saved"
+                context?.originatingRoute == ExecutionRoute.LOCAL_MODEL -> "Local model failed"
+                context?.originatingRoute == ExecutionRoute.CLOUD_MODEL -> "Cloud model failed"
+                context?.originatingRoute == ExecutionRoute.TOOL_EXECUTION -> "Tool execution failed"
+                else -> "Terminal execution failure"
+            }
+            val metadataParts = buildList {
+                context?.originatingRoute?.let { add("Route: ${it.name}") }
+                if (context?.fallbackAttempted == true) add("Fallback attempted")
+                if ((context?.completedStepsCount ?: 0) > 0) {
+                    add("${context?.completedStepsCount} prior step(s) completed")
+                }
+                context?.failedStepId?.let { add("Failed: $it") }
+                context?.code?.let { add(it.name) }
+            }
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -597,9 +691,15 @@ private fun AgentStatusBanner(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = "Execution failed",
+                            text = headerTitle,
                             style = MaterialTheme.typography.labelMedium
                         )
+                        if (metadataParts.isNotEmpty()) {
+                            Text(
+                                text = metadataParts.joinToString(" • "),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
                         Text(
                             text = status.errorMessage,
                             style = MaterialTheme.typography.bodySmall
@@ -615,16 +715,328 @@ private fun AgentStatusBanner(
 }
 
 @Composable
+private fun RecoveryTaskBanner(
+    task: RecoveryTaskUi,
+    onDismiss: () -> Unit,
+) {
+    val isUncertain = task.status == ExecutionTaskStatus.UNCERTAIN_OUTCOME
+    val isPartial = task.status == ExecutionTaskStatus.PARTIAL_FAILURE
+    val containerColor = when {
+        isUncertain -> MaterialTheme.colorScheme.errorContainer
+        isPartial -> MaterialTheme.colorScheme.tertiaryContainer
+        else -> MaterialTheme.colorScheme.secondaryContainer
+    }
+    val contentColor = when {
+        isUncertain -> MaterialTheme.colorScheme.onErrorContainer
+        isPartial -> MaterialTheme.colorScheme.onTertiaryContainer
+        else -> MaterialTheme.colorScheme.onSecondaryContainer
+    }
+    val kindLabel = when (task.status) {
+        ExecutionTaskStatus.UNCERTAIN_OUTCOME -> "UNCERTAIN SIDE EFFECT"
+        ExecutionTaskStatus.PARTIAL_FAILURE -> "PARTIAL FAILURE"
+        ExecutionTaskStatus.INTERRUPTED -> "INTERRUPTED (READ-ONLY)"
+        else -> task.status.name
+    }
+    val formattedTime = remember(task.updatedAt) {
+        formatLedgerTimestamp(task.updatedAt)
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "$kindLabel • $formattedTime",
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                Text(
+                    text = task.message,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (isUncertain) {
+                    Text(
+                        text = "Dismissing hides this banner only; outcome stays UNCERTAIN_OUTCOME in ledger.",
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+            TextButton(onClick = onDismiss) {
+                Text("Dismiss")
+            }
+        }
+    }
+}
+
+@Composable
+private fun AcknowledgedAttentionDrawer(
+    tasks: List<RecoveryTaskUi>,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "${tasks.size} dismissed uncertain side-effect notice(s) preserved in ledger",
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(if (expanded) "Hide" else "Inspect")
+                }
+            }
+            if (expanded) {
+                tasks.forEach { item ->
+                    val timeLabel = formatLedgerTimestamp(item.updatedAt)
+                    Text(
+                        text = "• ${item.title} ($timeLabel) — ${item.message}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun formatLedgerTimestamp(epochMs: Long): String {
+    if (epochMs <= 0L) return "Unknown time"
+    return DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date(epochMs))
+}
+
+@Composable
+private fun PendingResponseBanner(
+    pending: PendingAssistantResponseUi,
+    onRetrySave: () -> Unit,
+) {
+    val isConflict = pending.isContentConflict
+    val isSaveFailure = pending.attemptCount > 0 && !isConflict
+    val containerColor = if (isConflict || isSaveFailure) {
+        MaterialTheme.colorScheme.errorContainer
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer
+    }
+    val contentColor = if (isConflict || isSaveFailure) {
+        MaterialTheme.colorScheme.onErrorContainer
+    } else {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    }
+    val headerLabel = when {
+        isConflict -> "MESSAGE ID CONFLICT • BOTH COPIES KEPT"
+        isSaveFailure -> "RESPONSE SAVE FAILED • OUTBOX DURABLE"
+        else -> "EXECUTION COMPLETED • REPLY PENDING SAVE"
+    }
+    val timeLabel = remember(pending.updatedAt) {
+        formatLedgerTimestamp(pending.updatedAt)
+    }
+    val subtitle = buildString {
+        pending.route?.let { append("Route: ${it.name}") }
+        if (pending.toolIds.isNotEmpty()) {
+            if (isNotEmpty()) append(" • ")
+            append("Tools: ${pending.toolIds.joinToString(", ")}")
+        }
+        if (isNotEmpty()) append(" • ")
+        append(timeLabel)
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = headerLabel,
+                style = MaterialTheme.typography.labelSmall,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelMedium,
+            )
+            if (isConflict) {
+                Text(
+                    text = pending.errorSummary
+                        ?: "Existing message '${pending.messageId}' differs from pending reply. Neither record was overwritten.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            } else {
+                pending.errorSummary?.let { err ->
+                    Text(
+                        text = err,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Text(
+                    text = pending.responsePreview,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onRetrySave) {
+                        Text("Retry Save")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegacyMissingReplyBanner(
+    legacy: LegacyMissingReplyUi,
+    onDismiss: () -> Unit,
+) {
+    val timeLabel = remember(legacy.updatedAt) {
+        formatLedgerTimestamp(legacy.updatedAt)
+    }
+    val toolsLabel = legacy.toolIds.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "completed task"
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "LEGACY COMPLETION • ORIGINAL REPLY UNAVAILABLE • $timeLabel",
+                    style = MaterialTheme.typography.labelSmall,
+                )
+                Text(
+                    text = "Completed before response-outbox durability ($toolsLabel). The original reply is unavailable and will not be re-run automatically.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            TextButton(onClick = onDismiss) {
+                Text("Dismiss")
+            }
+        }
+    }
+}
+
+@Composable
+private fun PendingConfirmationCard(
+    confirmation: PendingConfirmationUi,
+    isProcessing: Boolean,
+    onApprove: () -> Unit,
+    onDeny: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = "Confirm action",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = confirmation.actionSummary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            confirmation.warningNote?.let { note ->
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Text(
+                text = "Tool: ${confirmation.toolId}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                OutlinedButton(
+                    onClick = onDeny,
+                    enabled = !isProcessing,
+                ) {
+                    Text("Deny")
+                }
+                Button(
+                    onClick = onApprove,
+                    enabled = !isProcessing,
+                ) {
+                    Text(confirmation.approveButtonLabel)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun FailedMessageBanner(
     message: ChatMessage,
+    executionContext: FailedMessageExecutionContext? = null,
     onRetry: () -> Unit,
     onRestore: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val title = if (message.role == MessageRole.ASSISTANT) {
-        "Failed to save HELIOS response"
-    } else {
-        "Failed to save your message"
+    val title = when {
+        message.role == MessageRole.ASSISTANT && executionContext?.executionCompleted == true ->
+            "Execution completed (ledger: ${executionContext.ledgerStatus.name}) • Reply not saved"
+        message.role == MessageRole.ASSISTANT ->
+            "Failed to save HELIOS response"
+        else ->
+            "Failed to save your message"
     }
 
     Card(
@@ -642,6 +1054,23 @@ private fun FailedMessageBanner(
                 text = title,
                 style = MaterialTheme.typography.labelMedium
             )
+            if (executionContext?.executionCompleted == true) {
+                val contextLine = buildString {
+                    append("Saved in execution ledger")
+                    executionContext.route?.let { append(" • Route: ${it.name}") }
+                    if (executionContext.toolIds.isNotEmpty()) {
+                        append(" • Tools: ${executionContext.toolIds.joinToString(", ")}")
+                    }
+                    if (executionContext.recordedAtMs > 0L) {
+                        append(" • ${formatLedgerTimestamp(executionContext.recordedAtMs)}")
+                    }
+                    append(". Retrying saves the reply without re-running tools.")
+                }
+                Text(
+                    text = contextLine,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
             Text(
                 text = message.text,
                 style = MaterialTheme.typography.bodyMedium,
@@ -661,7 +1090,7 @@ private fun FailedMessageBanner(
                     }
                 }
                 TextButton(onClick = onRetry) {
-                    Text("Retry")
+                    Text(if (executionContext?.executionCompleted == true) "Retry Save" else "Retry")
                 }
             }
         }

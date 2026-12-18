@@ -1,83 +1,64 @@
 # HELIOS Android
 
-**HELIOS** (*Hybrid Extensible Language Intelligence Operating System*) is a privacy-first hybrid AI assistant for Android built with **Kotlin**, **Jetpack Compose**, **MVVM**, **Room**, **CAHRA** (*Context-Aware Hybrid Routing Agent*), **LiteRT-LM** on-device inference, **Firebase Authentication / Cloud Firestore**, and an **OpenAI-compatible SSE cloud client**.
+**HELIOS** (*Hybrid Extensible Language Intelligence Operating System*) is a local-first, privacy-enforcing hybrid AI assistant for Android (`com.helios.mobile`) built with **Kotlin**, **Jetpack Compose**, **MVVM**, **Room (v3)**, **CAHRA** (*Context-Aware Hybrid Routing Agent*), **LiteRT-LM (`0.16.1` CPU)**, **Firebase Authentication / Cloud Firestore**, and an **OpenAI-compatible SSE cloud client**.
 
 ---
 
-## Architecture Overview
+## Verified Project Capabilities
 
-- **Presentation (`presentation/`)**: Jetpack Compose Material 3 conversation UI (`HeliosScreen`), `ChatViewModel` (`StateFlow` + lifecycle-aware collection + 50 ms `StreamingTokenBatcher`), `AuthDialog`, `CloudSettingsDialog`, and `LocalModelManagerDialog`.
-- **Agent & Routing (`domain/agent/`)**:
-  - **Deterministic Orchestration (`DefaultAgentOrchestrator`)**: Request validation -> rule-based intent classification/planning -> allowlisted execution policy -> result verification.
-  - **CAHRA Privacy-Aware Router (`DefaultCahraRouter`)**: Selects `TOOL_EXECUTION`, `LOCAL_MODEL`, or `CLOUD_MODEL` (fail-closed for `SENSITIVE` and `UNCLASSIFIED` prompts unless explicitly permitted; signed-out cloud calls are blocked).
-- **Local Persistence & On-Device LLM (`data/local/`)**:
-  - **Room (`HeliosDatabase`)**: Offline-first local storage for chat history with versioned schema JSONs in `app/schemas/`.
-  - **LiteRT-LM (`LiteRtLmLocalModelExecutor`)**: On-device streaming inference with user-imported `.litertlm` model files validated via SHA-256 checksum.
-- **Firebase Auth, Firestore & Cloud SSE (`data/auth/`, `data/firestore/`, `data/remote/cloud/`)**:
-  - Email/Password and Credential Manager Google Sign-In via Firebase Authentication (`AuthRepository`).
-  - User profile & cloud preferences (`users/{uid}` and `users/{uid}/settings/cloud_preferences`) stored in Firestore database `default` protected by strict owner-only [firestore.rules](firestore.rules).
-  - OpenAI-compatible `POST /v1/chat/completions` streaming client (`OkHttpCloudModelExecutor`) attaching Firebase ID tokens strictly in RAM.
+- **Presentation & State Management ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md))**: Material 3 Jetpack Compose UI (`HeliosScreen`), `ChatViewModel` (`StateFlow` + `collectAsStateWithLifecycle()`), generation-ownership cancellation safety, and a `50 ms` `StreamingTokenBatcher`.
+- **CAHRA Privacy-Aware Routing (`DefaultCahraRouter`)**: Deterministically routes across `TOOL_EXECUTION`, `LOCAL_MODEL`, `CLOUD_MODEL`, `CLARIFICATION`, `INVALID_REQUEST`, and `UNSUPPORTED`, blocking `SENSITIVE` (without request-scoped consent) and `UNCLASSIFIED` prompts from cloud egress by default.
+- **On-Device Inference (`LiteRtLmLocalModelExecutor`)**: Runs SHA-256 verified `.litertlm` weights (`gemma3-1b-it-int4.litertlm`) on **CPU (`Backend.CPU()`)** as the supported baseline (`Backend.GPU()` remains experimental/unsupported for production).
+- **7 Deterministic Android System Tools**:
+  - Read-only: `capability_info`, `device_info`, `battery_status`, `network_status`, `installed_apps`
+  - Two-phase SHA-256 confirmation-gated (`120 s` TTL, single-use): `launch_app`, `clipboard_write`
+- **Crash-Resilient Durability (`HeliosDatabase` v3)**: Write-ahead `execution_ledger`, `OnConflictStrategy.ABORT` parent protection, atomic `pending_assistant_responses` transactional outbox, and `StartupRecoveryCoordinator` non-replay reconciliation.
+- **Firebase & Authenticated Cloud SSE**: Email/Password & Google Sign-In (`FirebaseAuthRepository`), owner-only Firestore rules (`users/{uid}`, `users/{uid}/settings/cloud_preferences`), and volatile RAM-only Firebase ID-token injection (`OkHttpCloudModelExecutor`) targeting the separate FastAPI Gemini proxy.
 
 ---
 
-## Security & Privacy Guarantees
+## Experimental Evaluation Summary (M9)
 
-- **Zero server secrets in the APK or repository**: Gemini API keys and backend credentials belong exclusively in the separate backend proxy, never in Android code, `BuildConfig`, resources, or properties.
-- **Volatile ID tokens**: Firebase ID tokens are retrieved on demand in RAM via `SessionCloudAccessTokenProvider` and cleared on sign-out — never written to Room, `Properties`, `SavedStateHandle`, or logs.
-- **HTTPS-only in release builds**: [CloudEndpointConfig](app/src/main/java/com/helios/mobile/domain/cloud/CloudEndpointConfig.kt) rejects cleartext HTTP for all remote hosts; loopback HTTP (`127.0.0.1` / `localhost`) is allowed only in debug builds via [app/src/debug/res/xml/network_security_config.xml](app/src/debug/res/xml/network_security_config.xml) for USB `adb reverse` testing.
-- **Conservative CAHRA privacy policy**: Cloud processing and `UNCLASSIFIED` cloud routing are disabled by default.
+Detailed results and methodology live in [FINAL_EVALUATION_REPORT.md](benchmarks/reports/FINAL_EVALUATION_REPORT.md) and [benchmarks/results/](benchmarks/results/phase2_closure_summary.json):
+- **Automated Regressions**: `249/249` JVM unit tests (`35` suites); `32/32` frozen Phase 1 Android instrumented tests (`11` suites) on Realme RMX3521.
+- **100-Case Functional Benchmark (`JVM_HARNESS_SIMULATION` + Reconciled Evidence)**:
+  - **`83/100` (`83.0%`)** unadjusted harness correctness (`88/100` / `88.0%` original primary routing accuracy, `60/63` / `95.24%` executable-task completion, `11/11` evaluated privacy-policy compliance, `0` duplicate side effects within evaluated tests).
+  - **`95/100` (`95.0%`)** evidence-reconciled correctness (combining harness + targeted/recovery verification, not a 100-case physical-device experiment), retaining **`5/100`** confirmed `RuleBasedTaskPlanner` phrasing failures (`FN-DV-04`, `FN-DV-05`, `FN-NS-02`, `FN-NS-03`, `FN-NS-05`).
+- **RMX3521 Device Performance (Snapdragon 680 / Android 14 / 8 GB RAM)**:
+  - Read-only system tools (`7` registered tools total): `103.5–490.0 ms` median end-to-end ledger latency.
+  - Local Gemma CPU inference: `1,987–2,129 ms` median first chunk, `6,008–13,992 ms` median total latency, `3.677–3.956 chunks/s` median (`tokenizerDecodeTok=null`, not `tok/s`), `~1,707.7 MiB` active decode PSS, `~3.378 s` cancellation settling, and a `181.358 s` / `699`-chunk long-output observation due to unset `maxOutputTokens`.
+  - Genuine live cloud proxy & Cloud Run deployment: **`BLOCKED`** externally (skipped manual RMX3521 Firebase sign-in; no GCP billing account); mocked SSE fault suite passed `34/34` within the JVM suite (`249/249`).
 
 ---
 
-## Local Development Setup
+## Documentation Index
 
-### 1. Android SDK Configuration
+| Document | Contents |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System layers, 9 Mermaid sequence/state/flow diagrams, Room v3 & outbox design |
+| [benchmarks/reports/FINAL_EVALUATION_REPORT.md](benchmarks/reports/FINAL_EVALUATION_REPORT.md) | Complete M9 methodology, comparative/latency/memory analysis, 12 future-work items |
+| [docs/SECURITY.md](docs/SECURITY.md) | Privacy gates, credential isolation, confirmation binding, threat model |
+| [docs/SETUP.md](docs/SETUP.md) | SDK setup, gitignored Firebase templates, model import, local proxy instructions |
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Supported prompts, header chips, confirmation UX, recovery banners |
+| [docs/TESTING.md](docs/TESTING.md) | JVM/instrumented test commands, dataset validation, benchmark protocol |
+| [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | Known planner, memory, single-turn, telemetry, and cloud constraints |
+| [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) | Complete M1–M9 milestone ledger |
+| [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) | Freeze integrity, publication readiness, and deployment blocker assessment |
 
-Copy the template and configure your local Android SDK path (already gitignored):
+---
 
-```bash
-cp local.properties.example local.properties
+## Quick Start & Verification
+
+```powershell
+# 1. Copy gitignored local configs (never commit real secrets)
+copy local.properties.example local.properties
+copy app\google-services.json.example app\google-services.json
+
+# 2. Build debug APK & run 249 JVM regression tests
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest --offline --no-daemon
+
+# 3. Validate frozen M9 benchmark dataset & source manifest SHA-256
+powershell -ExecutionPolicy Bypass -File benchmarks\scripts\validate_dataset.ps1
 ```
-
-### 2. Firebase Configuration (`google-services.json`)
-
-Actual Firebase project configuration (`app/google-services.json`) is excluded from this public repository.
-
-1. Create or open a Firebase project in the [Firebase Console](https://console.firebase.google.com/) and register Android package `com.helios.mobile` (add your debug/release SHA-1 and SHA-256 fingerprints for Google Sign-In).
-2. Enable **Email/Password** and **Google** providers under Firebase Authentication.
-3. Enable Cloud Firestore (`default` database) and deploy [firestore.rules](firestore.rules).
-4. Download `google-services.json` from Firebase Console (or copy [app/google-services.json.example](app/google-services.json.example) with your project values) into `app/google-services.json` (gitignored).
-
-### 3. On-Device Model Setup (Optional)
-
-Model weights (`.litertlm`, e.g., Gemma 3 1B IT INT4) are not bundled in Git or the APK. Import a verified `.litertlm` file at runtime through the **Model** manager dialog in the app using Android's system file picker (`ACTION_OPEN_DOCUMENT`).
-
-### 4. Cloud Backend Proxy Setup (Optional)
-
-To test cloud inference:
-1. Run an OpenAI-compatible SSE backend supporting Firebase ID-token Bearer verification (`POST /v1/chat/completions`).
-2. For debug USB testing, forward the local port (`adb reverse tcp:8080 tcp:8080`) or deploy your backend over **HTTPS**.
-3. Open **Cloud** settings in the app, enter your backend URL (`https://...` in release, or `http://127.0.0.1:<port>` in debug), model ID, and opt in to cloud routing policies.
-
----
-
-## Build & Test Commands
-
-```bash
-# Debug APK build and JVM unit tests
-./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon
-
-# Instrumented tests (with connected Android device / emulator)
-./gradlew :app:connectedDebugAndroidTest --no-daemon
-
-# Firestore Security Rules emulator tests
-cd firebase-rules-tests
-npm install
-npx firebase-tools emulators:exec --only firestore "npm test"
-```
-
----
-
-## License
 
 Licensed under the [MIT License](LICENSE).
