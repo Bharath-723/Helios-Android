@@ -46,6 +46,17 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+configurations.matching { it.name.endsWith("AndroidTestRuntimeClasspath") }.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlinx" &&
+            requested.name.startsWith("kotlinx-serialization")
+        ) {
+            useVersion("1.8.1")
+            because("Align kotlinx-serialization artifacts for Room 2.8.5 MigrationTestHelper in androidTest.")
+        }
+    }
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

@@ -16,6 +16,12 @@ interface ChatMessageDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertMessage(message: ChatMessageEntity)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM chat_messages WHERE id = :id)")
+    suspend fun messageExists(id: String): Boolean
+
+    @Query("SELECT * FROM chat_messages WHERE id = :id LIMIT 1")
+    suspend fun getMessageById(id: String): ChatMessageEntity?
+
     /**
      * Emits messages ordered chronologically by creation time.
      * SQLite's internal `rowid` breaks ties when two rows share the same millisecond timestamp.

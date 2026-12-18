@@ -23,6 +23,9 @@ import com.helios.mobile.data.remote.cloud.PropertiesCloudConfigStore
 import com.helios.mobile.data.remote.cloud.SessionCloudAccessTokenProvider
 import okhttp3.OkHttpClient
 import com.helios.mobile.data.repository.ChatRepositoryImpl
+import com.helios.mobile.data.repository.TaskExecutionRepositoryImpl
+import com.helios.mobile.data.system.AndroidSystemToolsGateway
+import com.helios.mobile.data.system.LifecycleForegroundActivityHost
 import com.helios.mobile.domain.auth.AuthIdTokenResult
 import com.helios.mobile.domain.auth.AuthRepository
 import com.helios.mobile.domain.cloud.CloudAuthResult
@@ -43,7 +46,9 @@ import com.helios.mobile.domain.agent.orchestrator.DefaultAgentOrchestrator
 import com.helios.mobile.domain.agent.planner.RuleBasedTaskPlanner
 import com.helios.mobile.domain.agent.planner.TaskPlanner
 import com.helios.mobile.domain.agent.policy.DefaultExecutionPolicy
+import com.helios.mobile.domain.agent.policy.ExecutionApprovalCoordinator
 import com.helios.mobile.domain.agent.policy.ExecutionPolicy
+import com.helios.mobile.domain.agent.policy.InMemoryExecutionApprovalCoordinator
 import com.helios.mobile.domain.agent.routing.CahraRouter
 import com.helios.mobile.domain.agent.routing.DefaultCahraRouter
 import com.helios.mobile.domain.agent.routing.DefaultRoutingContextProvider
@@ -52,21 +57,32 @@ import com.helios.mobile.domain.agent.routing.RequestAnalyzer
 import com.helios.mobile.domain.agent.routing.RoutingContextProvider
 import com.helios.mobile.domain.agent.routing.RuleBasedRequestAnalyzer
 import com.helios.mobile.domain.agent.routing.model.RoutingConstraints
+import com.helios.mobile.domain.agent.tool.BatteryStatusTool
 import com.helios.mobile.domain.agent.tool.CapabilityInfoTool
+import com.helios.mobile.domain.agent.tool.ClipboardWriteTool
 import com.helios.mobile.domain.agent.tool.DefaultToolRegistry
+import com.helios.mobile.domain.agent.tool.DeviceInfoTool
+import com.helios.mobile.domain.agent.tool.InstalledAppsTool
+import com.helios.mobile.domain.agent.tool.LaunchAppTool
+import com.helios.mobile.domain.agent.tool.NetworkStatusTool
+import com.helios.mobile.domain.agent.tool.SystemToolsGateway
 import com.helios.mobile.domain.agent.tool.ToolRegistry
 import com.helios.mobile.domain.agent.verification.DefaultModelResultVerifier
+import com.helios.mobile.domain.agent.memory.StartupRecoveryCoordinator
 import com.helios.mobile.domain.agent.verification.DefaultResultVerifier
 import com.helios.mobile.domain.agent.verification.ModelResultVerifier
 import com.helios.mobile.domain.agent.verification.ResultVerifier
 import com.helios.mobile.domain.profile.UserProfileRepository
 import com.helios.mobile.domain.repository.ChatRepository
+import com.helios.mobile.domain.repository.TaskExecutionRepository
 
 /**
  * Manual dependency injection container scoped to the application process.
  */
 interface AppContainer {
     val chatRepository: ChatRepository
+    val taskExecutionRepository: TaskExecutionRepository
+    val startupRecoveryCoordinator: StartupRecoveryCoordinator
     val agentOrchestrator: AgentOrchestrator
     val localModelRepository: LocalModelRepository
     val localRuntimeController: LocalRuntimeController
@@ -76,11 +92,21 @@ interface AppContainer {
     val authRepository: AuthRepository
     val googleWebClientId: String
     val userProfileRepository: UserProfileRepository
+    val foregroundActivityHost: LifecycleForegroundActivityHost
+    val approvalCoordinator: ExecutionApprovalCoordinator
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
 
     private val appContext = context.applicationContext
+
+    override val foregroundActivityHost: LifecycleForegroundActivityHost by lazy {
+        LifecycleForegroundActivityHost()
+    }
+
+    override val approvalCoordinator: ExecutionApprovalCoordinator by lazy {
+        InMemoryExecutionApprovalCoordinator()
+    }
 
     override val allowDebugLoopbackHttp: Boolean =
         (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -155,6 +181,14 @@ class DefaultAppContainer(context: Context) : AppContainer {
         ChatRepositoryImpl(chatMessageDao = database.chatMessageDao())
     }
 
+    override val taskExecutionRepository: TaskExecutionRepository by lazy {
+        TaskExecutionRepositoryImpl(database = database)
+    }
+
+    override val startupRecoveryCoordinator: StartupRecoveryCoordinator by lazy {
+        StartupRecoveryCoordinator(taskExecutionRepository = taskExecutionRepository)
+    }
+
     override val localModelRepository: LocalModelRepository by lazy {
         FileLocalModelRepository(
             modelsDir = File(appContext.filesDir, "models"),
@@ -183,13 +217,30 @@ class DefaultAppContainer(context: Context) : AppContainer {
 
     private fun isLocalModelInUse(): Boolean = localModelEngineExecutor.isModelInUse()
 
+    private val systemToolsGateway: SystemToolsGateway by lazy {
+        AndroidSystemToolsGateway(
+            context = appContext,
+            foregroundActivityProvider = foregroundActivityHost,
+        )
+    }
+
     private val taskPlanner: TaskPlanner by lazy {
-        RuleBasedTaskPlanner()
+        RuleBasedTaskPlanner(
+            installedAppsProvider = { systemToolsGateway.listInstalledApps() }
+        )
     }
 
     private val toolRegistry: ToolRegistry by lazy {
         DefaultToolRegistry(
-            tools = listOf(CapabilityInfoTool())
+            tools = listOf(
+                CapabilityInfoTool(),
+                DeviceInfoTool(gateway = systemToolsGateway),
+                BatteryStatusTool(gateway = systemToolsGateway),
+                NetworkStatusTool(gateway = systemToolsGateway),
+                InstalledAppsTool(gateway = systemToolsGateway),
+                LaunchAppTool(gateway = systemToolsGateway),
+                ClipboardWriteTool(gateway = systemToolsGateway),
+            )
         )
     }
 
@@ -259,7 +310,9 @@ class DefaultAppContainer(context: Context) : AppContainer {
             toolRegistry = toolRegistry,
             executionPolicy = executionPolicy,
             resultVerifier = resultVerifier,
-            maxSteps = DefaultAgentOrchestrator.DEFAULT_MAX_STEPS
+            maxSteps = DefaultAgentOrchestrator.DEFAULT_MAX_STEPS,
+            approvalCoordinator = approvalCoordinator,
+            taskExecutionRepository = taskExecutionRepository,
         )
     }
 
@@ -275,6 +328,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
             localModelExecutor = localModelExecutor,
             cloudModelExecutor = cloudModelExecutor,
             modelResultVerifier = modelResultVerifier,
+            taskExecutionRepository = taskExecutionRepository,
             toolExecutionAdapter = toolExecutionAdapter
         )
     }

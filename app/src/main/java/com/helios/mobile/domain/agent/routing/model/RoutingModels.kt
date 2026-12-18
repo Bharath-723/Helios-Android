@@ -116,7 +116,8 @@ data class RoutingRequest(
     val matchedToolIds: List<String> = emptyList(),
     val needsClarification: Boolean = false,
     val clarificationPrompt: String? = null,
-    val sensitiveCloudAuthorization: SensitiveCloudAuthorization? = null
+    val sensitiveCloudAuthorization: SensitiveCloudAuthorization? = null,
+    val explicitOfflineOnly: Boolean = false,
 ) {
     init {
         require(estimatedContextTokens >= 0) { "estimatedContextTokens must not be negative." }
@@ -148,6 +149,7 @@ enum class RoutingReason {
     CLOUD_MODEL_INSUFFICIENT_CAPABILITY,
     CLOUD_MODEL_CONTEXT_EXCEEDED,
     CLOUD_PROCESSING_NOT_PERMITTED,
+    EXPLICIT_OFFLINE_DIRECTIVE,
     PRIVACY_RESTRICTION,
     NETWORK_UNAVAILABLE,
     LATENCY_CONSTRAINT_EXCEEDED,

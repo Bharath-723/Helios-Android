@@ -295,6 +295,7 @@ class OkHttpCloudModelExecutor(
                             requestId = request.id,
                             modelId = expectedModelId,
                             reason = error.reason,
+                            isTimeout = error.isTimeout,
                         )
                     )
                 )
@@ -458,6 +459,7 @@ class OkHttpCloudModelExecutor(
                     reason = "Cloud server error (HTTP $code)$detailSuffix.",
                     retryablePreStream = true,
                     retryAfterMs = retryAfterMs,
+                    isTimeout = code == 408 || code == 504,
                 )
 
                 else -> StreamStep.Error(
@@ -473,6 +475,7 @@ class OkHttpCloudModelExecutor(
                 StreamStep.Error(
                     reason = "Cloud connection or stream idle timeout: ${sanitizeErrorDetail(t.message ?: "timed out", secretTokenToRedact)}.",
                     retryablePreStream = true,
+                    isTimeout = true,
                 )
 
             t is IOException -> StreamStep.Error(
@@ -600,6 +603,7 @@ class OkHttpCloudModelExecutor(
             val retryablePreStream: Boolean,
             val retryAfterMs: Long? = null,
             val isUnauthorizedPreStream: Boolean = false,
+            val isTimeout: Boolean = false,
         ) : StreamStep
     }
 

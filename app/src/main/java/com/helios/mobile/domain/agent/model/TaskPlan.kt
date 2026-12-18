@@ -10,6 +10,23 @@ enum class RiskLevel {
     HIGH
 }
 
+enum class DeviceInfoAspect {
+    OVERVIEW,
+    ANDROID_VERSION,
+}
+
+enum class BatteryQueryAspect {
+    OVERVIEW,
+    LEVEL,
+    CHARGING_STATUS,
+}
+
+enum class NetworkQueryAspect {
+    OVERVIEW,
+    WIFI,
+    MOBILE_DATA,
+}
+
 /**
  * Strongly typed input payload passed from a [PlanStep] to an [com.helios.mobile.domain.agent.tool.AgentTool].
  * Avoids unstructured `Any` values while remaining extensible across future tool contracts.
@@ -17,6 +34,16 @@ enum class RiskLevel {
 sealed interface ToolInput {
     data object None : ToolInput
     data class CapabilityQuery(val queryText: String) : ToolInput
+    data class DeviceInfoQuery(val aspect: DeviceInfoAspect = DeviceInfoAspect.OVERVIEW) : ToolInput
+    data class BatteryQuery(val aspect: BatteryQueryAspect = BatteryQueryAspect.OVERVIEW) : ToolInput
+    data class NetworkQuery(val aspect: NetworkQueryAspect = NetworkQueryAspect.OVERVIEW) : ToolInput
+    data class InstalledAppsQuery(val filter: String? = null) : ToolInput
+    data class LaunchApp(
+        val displayName: String,
+        val packageName: String,
+        val activityName: String,
+    ) : ToolInput
+    data class ClipboardWrite(val text: String) : ToolInput
     data class KeyValue(val parameters: Map<String, String>) : ToolInput
 }
 

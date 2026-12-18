@@ -40,7 +40,7 @@ class DefaultModelResultVerifier : ModelResultVerifier {
         return when (result) {
             is ModelExecutionResult.Failure -> ModelVerificationResult.Rejected(
                 AgentError(
-                    code = AgentErrorCode.TOOL_EXECUTION_FAILED,
+                    code = if (result.isTimeout) AgentErrorCode.TIMEOUT else AgentErrorCode.TOOL_EXECUTION_FAILED,
                     message = result.reason.ifBlank {
                         "Model execution failed without an error message."
                     }

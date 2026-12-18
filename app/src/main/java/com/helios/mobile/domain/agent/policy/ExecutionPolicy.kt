@@ -21,6 +21,14 @@ sealed interface PolicyDecision {
  */
 interface ExecutionPolicy {
     fun validateStep(step: PlanStep, registeredTool: AgentTool?): PolicyDecision
+
+    fun validateAuthorizedStep(
+        requestId: String,
+        step: PlanStep,
+        registeredTool: AgentTool?,
+        approval: ExecutionApprovalToken?,
+        approvalCoordinator: ExecutionApprovalCoordinator?,
+    ): PolicyDecision = validateStep(step, registeredTool)
 }
 
 /**
@@ -61,5 +69,56 @@ class DefaultExecutionPolicy : ExecutionPolicy {
         }
 
         return PolicyDecision.Allowed
+    }
+
+    override fun validateAuthorizedStep(
+        requestId: String,
+        step: PlanStep,
+        registeredTool: AgentTool?,
+        approval: ExecutionApprovalToken?,
+        approvalCoordinator: ExecutionApprovalCoordinator?,
+    ): PolicyDecision {
+        if (step.id.isBlank()) {
+            return PolicyDecision.Denied(
+                code = AgentErrorCode.INVALID_PLAN,
+                reason = "Plan step ID must not be blank."
+            )
+        }
+
+        if (registeredTool == null) {
+            return PolicyDecision.Denied(
+                code = AgentErrorCode.UNKNOWN_TOOL,
+                reason = "Tool '${step.toolId}' is not registered in the allowlist."
+            )
+        }
+
+        if (registeredTool.riskLevel == RiskLevel.HIGH) {
+            return PolicyDecision.Denied(
+                code = AgentErrorCode.CONFIRMATION_REQUIRED,
+                reason = "Tool '${registeredTool.id}' (${registeredTool.riskLevel}) is blocked by execution policy."
+            )
+        }
+
+        val needsApproval = step.requiresConfirmation ||
+            registeredTool.requiresConfirmation ||
+            registeredTool.riskLevel == RiskLevel.MEDIUM
+
+        if (!needsApproval) {
+            return PolicyDecision.Allowed
+        }
+
+        if (approvalCoordinator == null) {
+            return PolicyDecision.Denied(
+                code = AgentErrorCode.CONFIRMATION_REQUIRED,
+                reason = "Tool '${registeredTool.id}' requires user confirmation, which is unavailable."
+            )
+        }
+
+        return approvalCoordinator.consumeAuthorizedApproval(
+            token = approval,
+            requestId = requestId,
+            step = step,
+            registeredTool = registeredTool,
+        )
     }
 }

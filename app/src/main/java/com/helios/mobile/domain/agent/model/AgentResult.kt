@@ -1,5 +1,6 @@
 package com.helios.mobile.domain.agent.model
 
+import com.helios.mobile.domain.agent.policy.PendingConfirmation
 import com.helios.mobile.domain.agent.routing.model.ExecutionRoute
 import com.helios.mobile.domain.agent.routing.model.RoutingDecision
 import com.helios.mobile.domain.agent.routing.model.RoutingMetadata
@@ -25,9 +26,25 @@ enum class AgentErrorCode {
     CONFIRMATION_REQUIRED,
     POLICY_VIOLATION,
     TOOL_EXECUTION_FAILED,
+    TIMEOUT,
     VERIFICATION_FAILED,
+    DURABLE_STATE_FAILURE,
+    UNCERTAIN_OUTCOME,
     INTERNAL_ERROR
 }
+
+/**
+ * Structured attribution preserved across orchestration failures so callers can distinguish
+ * timeouts, verification failures, tool faults, local model faults, and cloud/fallback faults.
+ */
+data class FailureContext(
+    val code: AgentErrorCode,
+    val originatingRoute: ExecutionRoute? = null,
+    val fallbackAttempted: Boolean = false,
+    val failedStepId: String? = null,
+    val completedStepsCount: Int = 0,
+    val retryEligible: Boolean = false,
+)
 
 /**
  * Structured error information explaining why orchestration failed.
@@ -66,7 +83,8 @@ sealed interface AgentResult {
         override val requestId: String,
         val error: AgentError,
         override val completedSteps: List<CompletedStep> = emptyList(),
-        override val routingMetadata: RoutingMetadata? = null
+        override val routingMetadata: RoutingMetadata? = null,
+        val failureContext: FailureContext? = null,
     ) : AgentResult
 }
 
@@ -105,6 +123,7 @@ sealed interface AgentProgress {
         val toolId: String
     ) : AgentProgress
 
+    data class ConfirmationRequired(val confirmation: PendingConfirmation) : AgentProgress
     data class Completed(val result: AgentResult.Success) : AgentProgress
     data class Unsupported(val result: AgentResult.Unsupported) : AgentProgress
     data class Failed(val result: AgentResult.Failure) : AgentProgress

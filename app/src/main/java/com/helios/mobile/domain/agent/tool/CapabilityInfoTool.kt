@@ -11,7 +11,7 @@ class CapabilityInfoTool : AgentTool {
     override val id: String = TOOL_ID
 
     override val description: String =
-        "Provides information about what HELIOS currently supports."
+        "Provides information about HELIOS capabilities, local persistence, routing, and read-only system tools."
 
     override val riskLevel: RiskLevel = RiskLevel.READ_ONLY
 
@@ -27,11 +27,15 @@ class CapabilityInfoTool : AgentTool {
         }
 
         val summary = buildString {
-            appendLine("Here is what I can do right now (Milestone M4):")
-            appendLine("• Answer questions about my capabilities (\"What can you do?\").")
+            appendLine("Here is what I can do right now:")
+            appendLine("• Describe my capabilities (\"What can you do?\").")
+            appendLine("• Check read-only device information (\"Show my Android version.\", \"Show my device information.\").")
+            appendLine("• Check battery and charging status (\"What is my battery level?\", \"What is my battery status?\", \"Is my phone charging?\").")
+            appendLine("• Check network connectivity status (\"Is Wi-Fi connected?\", \"Is mobile data connected?\").")
+            appendLine("• List installed launchable apps (\"Show installed apps.\") and launch apps with confirmation (\"Open Settings.\").")
+            appendLine("• Copy text to your clipboard with confirmation (\"Copy Hello world to clipboard.\").")
             appendLine("• Persist your conversation history locally on-device using Room.")
-            appendLine("• Validate requests, plan steps safely, and verify orchestration results.")
-            append("Device actions and LLM-powered reasoning will be added in upcoming milestones.")
+            append("• Route general prompts privacy-safely via CAHRA between on-device Gemma and configured Cloud AI.")
         }
 
         return ToolResult.Success(

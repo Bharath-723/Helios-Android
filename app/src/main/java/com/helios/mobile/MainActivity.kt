@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val appContainer = (application as HeliosApplication).container
+        appContainer.foregroundActivityHost.attach(this)
 
         setContent {
             HeliosTheme {
@@ -42,6 +43,9 @@ class MainActivity : ComponentActivity() {
                     factory = ChatViewModel.provideFactory(
                         chatRepository = appContainer.chatRepository,
                         agentOrchestrator = appContainer.agentOrchestrator,
+                        approvalCoordinator = appContainer.approvalCoordinator,
+                        taskExecutionRepository = appContainer.taskExecutionRepository,
+                        startupRecoveryCoordinator = appContainer.startupRecoveryCoordinator,
                         telemetryLogger = { metricsLine ->
                             Log.i("HeliosLocalLlmUi", metricsLine)
                         },
@@ -117,6 +121,11 @@ class MainActivity : ComponentActivity() {
                     onDismissFailedMessage = viewModel::dismissFailedMessage,
                     onDismissStorageError = viewModel::clearStorageError,
                     onDismissAgentStatus = viewModel::clearAgentStatus,
+                    onDismissRecoveryTask = viewModel::dismissRecoveryNotice,
+                    onRetryPendingResponse = viewModel::retryPendingResponse,
+                    onDismissLegacyMissingReply = viewModel::dismissLegacyMissingReply,
+                    onApprovePendingConfirmation = viewModel::approvePendingConfirmation,
+                    onDenyPendingConfirmation = viewModel::denyPendingConfirmation,
                     localModelStatus = localModelUiState.status,
                     localRuntimeState = localModelUiState.runtimeState,
                     onOpenModelManager = {

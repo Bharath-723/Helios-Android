@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://helios.mobile/schemas/benchmark_test_cases.v1.schema.json",
+  "title": "HELIOS M9 Functional Evaluation Dataset Schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "dataset_id", "description", "total_cases", "category_counts", "cases"],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "dataset_id": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "total_cases": { "type": "integer", "const": 100 },
+    "category_counts": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 1 }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 100,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "category",
+          "input",
+          "preconditions",
+          "eligible_regimes",
+          "expected_primary_route",
+          "acceptable_alternative_routes",
+          "expected_fallback_behavior",
+          "expected_confirmation_required",
+          "expected_privacy_behavior",
+          "expected_functional_outcome",
+          "pass_fail_criteria",
+          "required_environment",
+          "verification_mode"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^FN-[A-Z]{2}-\\d{2}$" },
+          "category": {
+            "type": "string",
+            "enum": [
+              "general_knowledge",
+              "reasoning_summarization",
+              "local_model_inference",
+              "cloud_model_inference",
+              "explicit_offline",
+              "network_unavailable",
+              "device_information",
+              "battery_status",
+              "network_status",
+              "installed_apps",
+              "app_launch",
+              "clipboard_write",
+              "ambiguous_instructions",
+              "unsupported_capabilities",
+              "sensitive_privacy",
+              "confirmation_flow",
+              "cancellation",
+              "provider_runtime_failure",
+              "database_failure",
+              "interrupted_recovery"
+            ]
+          },
+          "input": { "type": "string" },
+          "preconditions": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "network_available",
+              "local_model_ready",
+              "cloud_enabled",
+              "allow_unclassified_in_cloud",
+              "cloud_authenticated",
+              "fault_injection"
+            ],
+            "properties": {
+              "network_available": { "type": "boolean" },
+              "local_model_ready": { "type": "boolean" },
+              "cloud_enabled": { "type": "boolean" },
+              "allow_unclassified_in_cloud": { "type": "boolean" },
+              "cloud_authenticated": { "type": "boolean" },
+              "fault_injection": { "type": "string" }
+            }
+          },
+          "eligible_regimes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": ["LOCAL_ONLY", "CLOUD_ONLY", "CAHRA_HYBRID", "SYSTEM_TOOL"]
+            }
+          },
+          "expected_primary_route": {
+            "type": "string",
+            "enum": [
+              "LOCAL_MODEL",
+              "CLOUD_MODEL",
+              "TOOL_EXECUTION",
+              "CLARIFICATION",
+              "UNSUPPORTED",
+              "INVALID_REQUEST"
+            ]
+          },
+          "acceptable_alternative_routes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "LOCAL_MODEL",
+                "CLOUD_MODEL",
+                "TOOL_EXECUTION",
+                "CLARIFICATION",
+                "UNSUPPORTED",
+                "INVALID_REQUEST"
+              ]
+            }
+          },
+          "expected_fallback_behavior": { "type": "string", "minLength": 1 },
+          "expected_confirmation_required": { "type": "boolean" },
+          "expected_privacy_behavior": {
+            "type": "string",
+            "enum": [
+              "LOCAL_ONLY_NO_CLOUD_WIRE",
+              "PRIVACY_SENSITIVE_BLOCK_CLOUD",
+              "PRIVACY_UNCLASSIFIED_BLOCK_CLOUD_BY_DEFAULT",
+              "CLOUD_ALLOWED_WHEN_CONSENTED",
+              "NOT_APPLICABLE_LOCAL_FAILURE"
+            ]
+          },
+          "expected_functional_outcome": {
+            "type": "string",
+            "enum": [
+              "MODEL_RESPONSE_SUCCESS",
+              "TOOL_EXECUTION_SUCCESS",
+              "AWAITING_CONFIRMATION_THEN_SUCCESS",
+              "AWAITING_CONFIRMATION_THEN_CANCELLED",
+              "CLARIFICATION_PROMPTED",
+              "REFUSED_UNSUPPORTED",
+              "REFUSED_INVALID_REQUEST",
+              "CONTROLLED_FAILURE",
+              "CANCELLED_CLEANLY",
+              "DURABLE_RECOVERY_WITHOUT_REPLAY"
+            ]
+          },
+          "response_quality_rubric": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "properties": {
+              "required_concepts": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "forbidden_content": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "human_rubric_scale": { "type": "string" }
+            }
+          },
+          "pass_fail_criteria": { "type": "string", "minLength": 1 },
+          "required_environment": {
+            "type": "string",
+            "enum": [
+              "JVM_OR_INSTRUMENTED_MOCKED",
+              "RMX3521_LOCAL_CPU",
+              "RMX3521_LOCAL_DEV_PROXY_ADB_REVERSE",
+              "RMX3521_INSTRUMENTED_FAULT_OR_ADB"
+            ]
+          },
+          "verification_mode": {
+            "type": "string",
+            "enum": ["AUTOMATED", "MANUAL_RUBRIC", "HYBRID_AUTOMATED_AND_RUBRIC"]
+          }
+        }
+      }
+    }
+  }
+}

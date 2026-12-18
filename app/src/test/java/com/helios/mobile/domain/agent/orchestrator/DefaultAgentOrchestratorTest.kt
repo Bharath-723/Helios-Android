@@ -1,6 +1,7 @@
 package com.helios.mobile.domain.agent.orchestrator
 
 import com.helios.mobile.domain.agent.execution.CloudModelExecutor
+import com.helios.mobile.domain.agent.execution.DefaultToolExecutionAdapter
 import com.helios.mobile.domain.agent.execution.LocalModelExecutor
 import com.helios.mobile.domain.agent.execution.ModelExecutionResult
 import com.helios.mobile.domain.agent.execution.ModelStreamEvent
@@ -39,6 +40,7 @@ import com.helios.mobile.domain.agent.tool.DefaultToolRegistry
 import com.helios.mobile.domain.agent.tool.ToolResult
 import com.helios.mobile.domain.agent.verification.DefaultResultVerifier
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
@@ -121,7 +123,7 @@ class DefaultAgentOrchestratorTest {
         val completed = events.last() as AgentProgress.Completed
         assertEquals(1, completed.result.completedSteps.size)
         assertEquals(CapabilityInfoTool.TOOL_ID, completed.result.completedSteps.single().toolId)
-        assertTrue(completed.result.output.contains("Milestone M4"))
+        assertTrue(completed.result.output.contains("battery", ignoreCase = true))
         assertEquals(ExecutionRoute.TOOL_EXECUTION, completed.result.routingMetadata?.actualRoute)
         assertFalse(completed.result.routingMetadata?.fallbackOccurred ?: true)
     }
@@ -900,5 +902,69 @@ class DefaultAgentOrchestratorTest {
             calls++
             return onExecute(request)
         }
+    }
+
+    @Test
+    fun execute_hungToolTimesOutAndReturnsStructuredToolFailure() = runTest {
+        val hangingTool = FakeTool(id = "slow_tool") { stepId, _ ->
+            delay(5_000L)
+            ToolResult.Success(stepId, "slow_tool", "late output")
+        }
+        val registry = DefaultToolRegistry(listOf(hangingTool))
+        val adapter = DefaultToolExecutionAdapter(
+            toolRegistry = registry,
+            executionPolicy = DefaultExecutionPolicy(),
+            resultVerifier = DefaultResultVerifier(),
+            maxSteps = 5,
+            toolTimeoutMs = 50L
+        )
+        val orchestrator = DefaultAgentOrchestrator(
+            taskPlanner = FixedPlanner { req -> planned(req, listOf(PlanStep("s1", "slow_tool"))) },
+            toolRegistry = registry,
+            executionPolicy = DefaultExecutionPolicy(),
+            resultVerifier = DefaultResultVerifier(),
+            toolExecutionAdapter = adapter
+        )
+
+        val events = orchestrator.execute(AgentRequest("r-timeout", "run slow")).toList()
+
+        val failed = events.last() as AgentProgress.Failed
+        assertEquals(AgentErrorCode.TIMEOUT, failed.result.error.code)
+        assertEquals("s1", failed.result.error.failedStepId)
+        assertTrue(failed.result.error.message.contains("timed out after 50ms"))
+    }
+
+    @Test
+    fun execute_afterToolTimeout_subsequentToolRequestStillSucceeds() = runTest {
+        var shouldHang = true
+        val flakyTool = FakeTool(id = "flaky_tool") { stepId, _ ->
+            if (shouldHang) {
+                delay(5_000L)
+            }
+            ToolResult.Success(stepId, "flaky_tool", "Recovered output")
+        }
+        val registry = DefaultToolRegistry(listOf(flakyTool))
+        val adapter = DefaultToolExecutionAdapter(
+            toolRegistry = registry,
+            executionPolicy = DefaultExecutionPolicy(),
+            resultVerifier = DefaultResultVerifier(),
+            maxSteps = 5,
+            toolTimeoutMs = 50L
+        )
+        val orchestrator = DefaultAgentOrchestrator(
+            taskPlanner = FixedPlanner { req -> planned(req, listOf(PlanStep("s1", "flaky_tool"))) },
+            toolRegistry = registry,
+            executionPolicy = DefaultExecutionPolicy(),
+            resultVerifier = DefaultResultVerifier(),
+            toolExecutionAdapter = adapter
+        )
+
+        val firstEvents = orchestrator.execute(AgentRequest("r-t1", "first")).toList()
+        assertTrue(firstEvents.last() is AgentProgress.Failed)
+
+        shouldHang = false
+        val secondEvents = orchestrator.execute(AgentRequest("r-t2", "second")).toList()
+        val completed = secondEvents.last() as AgentProgress.Completed
+        assertEquals("Recovered output", completed.result.output)
     }
 }
