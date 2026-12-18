@@ -35,7 +35,10 @@ This document distinguishes **academic/engineering M9 project completion** from 
 - **Secret & PII Hygiene**: Inspected tracked files, untracked files, documentation, generated benchmark outputs, `app/schemas/`, and Git history:
   - Excluded via `.gitignore` and verified absent from publication files: `local.properties`, `app/google-services.json`, `.env*`, service-account JSONs, signing keystores, `.litertlm` weights, raw device DB backups, private chat transcripts, clipboard payloads, and private package lists.
   - Zero secret matches found in public benchmark artifacts and documentation (`LEAK_MATCHES=0`).
-- **Frozen Hashes Preserved**: Source manifest, dataset, schema, and APK SHA-256 checksums remain identical to Phase 1.
+- **Frozen Experimental Provenance vs. Sanitized Publication Manifest**:
+  - Original M9 experimental source manifest ([benchmarks/source_manifest.sha256](file:///D:/Projects/HELIOS-Android/benchmarks/source_manifest.sha256)) is preserved (`bf36d85ed9201d8c6c2a602d5056b9a0cb3261697f79948f6ae85f320d09b5f`, `192` files), alongside frozen `DATASET_SHA256 = 90df52afb44f2a938ecb74aa26f4cfc8213e37184cb5d81df724e288d0e2453d`, `DEBUG_APK_SHA256 = c2767bae7b59ebdf29fc95266e57430454c045c456cd75e419cab5a5cbd2cd78`, and `ANDROID_TEST_APK_SHA256 = d2b25c5b10b0fbe581ca2c6f2c87dd109c6a6f460972aeb53c6f90e8496a8fca`.
+  - Pre-merge privacy housekeeping replaced the physical ADB serial (`<DEVICE_SERIAL>`) in `benchmarks/evaluation_protocol.md` (`52c964ea6f36db5af590f1869aaee7773e4136fb76a51dbfca8dfdceb6313f07` → `0d33d23b69707a884de868a17741f22136f75331ea844fe352219cbdd9aacec8`) and the project identifier (`<FIREBASE_PROJECT_ID>`) in `benchmarks/results/cloud_performance.csv` (new SHA-256 `3ad584a346abe3766413126c40430eb538f656bfa70afaa6730c70155ea114e5`), without changing any source code, benchmark expectations, or measured numeric values.
+  - Sanitized publication manifest ([benchmarks/publication_manifest.sha256](file:///D:/Projects/HELIOS-Android/benchmarks/publication_manifest.sha256)): `2c139680ef55bdb605b6397b22b65d1b23a1995a989eb32446b367580e2ad2df` (`192` files; all `191` source/dataset/schema/test/Gradle files unchanged).
 
 ---
 

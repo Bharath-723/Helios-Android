@@ -10,7 +10,7 @@ This protocol governs controlled comparative, performance, reliability, and secu
 - **Local Runtime**: LiteRT-LM Android `0.16.1`, `gemma3-1b-it-int4.litertlm` on **CPU** (supported baseline; GPU Adreno 610 excluded from default comparative baselines as experimental).
 - **Cloud Runtime Tiers (Explicitly Separated)**:
   1. **Mocked Cloud Transport**: JVM `MockWebServer` / deterministic SSE fakes for fault injection, timeout, retry, and 401 refresh coverage (zero paid API calls).
-  2. **Authenticated Local Gemini Proxy (`ADB reverse`)**: Existing `HELIOS-CLOUD-BACKEND` FastAPI server accessed from RMX3521 via `adb -s e2d58c58 reverse tcp:8080 tcp:8080` with Wi-Fi enabled (`AndroidNetworkStatusProvider` requires active `NET_CAPABILITY_INTERNET`).
+  2. **Authenticated Local Gemini Proxy (`ADB reverse`)**: Existing `HELIOS-CLOUD-BACKEND` FastAPI server accessed from RMX3521 via `adb -s <DEVICE_SERIAL> reverse tcp:8080 tcp:8080` with Wi-Fi enabled (`AndroidNetworkStatusProvider` requires active `NET_CAPABILITY_INTERNET`).
   3. **Production Cloud Run Deployment**: Explicitly marked **BLOCKED** (no enabled GCP billing account).
 
 ---
