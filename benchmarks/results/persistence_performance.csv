@@ -1,0 +1,6 @@
+metric_name,n_measured,warmup_ms,median_ms,min_ms,max_ms,raw_observations_ms,measurement_tier,notes
+cold_start_6_rows_total_time,5,2902,2713.0,2589,2891,"[2680, 2589, 2818, 2891, 2713]",PHYSICAL_RMX3521,am start -W TotalTime baseline Room v3 DB with 6 rows
+cold_start_1000_rows_recovery_launch,1,null,2629.0,2629,2629,"[2629]",PHYSICAL_RMX3521,First cold launch after seeding 1000 rows + 1 EXECUTING launch_app + 1 pending_assistant_responses row; reconciled UNCERTAIN_OUTCOME and flushed outbox 1->0
+cold_start_1001_rows_total_time,5,2629,2949.0,2753,3590,"[3590, 3264, 2949, 2842, 2753]",PHYSICAL_RMX3521,+236ms (+8.7%) median overhead at 1001 chat rows; 0 duplicate rows across 6 restarts
+e2e_tool_dispatch_plus_room_ledger_network_status,10,null,103.5,83,157,"[152, 107, 105, 89, 87, 102, 96, 157, 83, 109]",PHYSICAL_RMX3521,Full planning + CAHRA + Room PLANNING->EXECUTING->COMPLETED + outbox commit/flush duration
+m8_phase2_and_3_1_recovery_suites_jvm,25,null,null,null,null,"[M8Phase2:8/8(148ms), M8Phase3:5/5(64ms), M8Phase3_1:5/5(40ms), M9Phase1Ack:7/7(26ms)]",JVM_HARNESS_SIMULATION,25/25 persistence/outbox/ack-integrity JVM tests passed in Phase 2 fresh run

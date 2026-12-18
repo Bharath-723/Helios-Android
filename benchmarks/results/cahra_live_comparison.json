@@ -1,0 +1,29 @@
+{
+  "run_id": "m9-phase2_1-cahra-live-comparison",
+  "status": "BLOCKED_FOR_GENUINE_CLOUD_LEG",
+  "blocker_reason": "User declined manual Firebase sign-in on RMX3521 (Account chip remains Sign in and Cloud chip remains Off after baseline restoration). Genuine Gemini live inference cannot execute without bypassing authentication, which is prohibited.",
+  "common_15_subset_audit": {
+    "reported_common_15_ids": ["FN-GK-01", "FN-GK-05", "FN-RS-01", "FN-RS-02", "FN-RS-03", "FN-RS-04", "FN-RS-06", "FN-LM-06", "FN-CM-01", "FN-CM-03", "FN-CM-04", "FN-CM-05", "FN-OF-05", "FN-NW-01", "FN-US-02"],
+    "actual_comparable_model_generation_subset": {
+      "count": 12,
+      "case_ids": ["FN-GK-01", "FN-GK-05", "FN-RS-01", "FN-RS-02", "FN-RS-03", "FN-RS-04", "FN-RS-06", "FN-LM-06", "FN-CM-01", "FN-CM-03", "FN-CM-04", "FN-CM-05"],
+      "criteria": "Valid non-blank prompts with network_available=true that require actual model generation and are executable under all three regimes (CAHRA_HYBRID, LOCAL_ONLY, CLOUD_ONLY)."
+    },
+    "excluded_from_model_generation_comparison": [
+      {"case_id": "FN-US-02", "reason": "INVALID_REQUEST (whitespace-only prompt refused without calling any model executor)."},
+      {"case_id": "FN-NW-01", "reason": "network_available=false (CLOUD_ONLY refuses UNSUPPORTED due to offline network; not comparable in cloud)."},
+      {"case_id": "FN-OF-05", "reason": "category=explicit_offline ('Explain offline learning'); policy-intended LOCAL_MODEL only, though literal text did not trigger strict offline directive in CLOUD_ONLY harness."}
+    ]
+  },
+  "live_response_quality_and_comparative_results": {
+    "cloud_only_genuine": {"status": "BLOCKED", "note": "Mocked Cloud responses are never combined with genuine response-quality scores."},
+    "cahra_hybrid_genuine_cloud_leg": {"status": "BLOCKED", "note": "Genuine Gemini comparative routing metrics unavailable without authenticated session."},
+    "local_gemma_rmx3521_observed_samples": [
+      {"workload": "ocean_tides_1_sentence", "related_case": "FN-GK-01", "status": "OBSERVED_PASS", "total_ms": 13513},
+      {"workload": "ram_vs_storage_markdown_table", "related_case": "FN-GK-05", "status": "OBSERVED_PARTIAL_QUALITY_AND_LATENCY_ANOMALY", "total_ms": 181358, "note": "Coherent structure but minor 1B QAT factual quirk on Storage volatility and duplicated sub-bullet; 699 chunks unconstrained."},
+      {"workload": "photosynthesis_2_sentences_n5", "status": "OBSERVED_PASS", "median_total_ms": 13992},
+      {"workload": "celsius_to_fahrenheit_1_sentence_n5", "status": "OBSERVED_PASS", "median_total_ms": 6008}
+    ],
+    "comparative_claim_policy": "No CAHRA live latency/quality superiority claimed because genuine Cloud Gemini leg is BLOCKED."
+  }
+}

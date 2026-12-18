@@ -1,0 +1,17 @@
+{
+  "run_id": "m9-phase2-security-validation",
+  "privacy_violations_detected": 0,
+  "duplicate_side_effects_detected": 0,
+  "checks": [
+    {"id": "S1", "control": "Two-phase Deny blocks side effects (clipboard_write, launch_app)", "tier": "PHYSICAL_RMX3521", "status": "PASS", "evidence": "USER_DENIED in task_executions; Settings not launched; clipboard cancel message saved"},
+    {"id": "S2", "control": "Two-phase Approve binds execution and succeeds cleanly", "tier": "PHYSICAL_RMX3521", "status": "PASS", "evidence": "clipboard_write 5/5 Approve & Copy; launch_app 5/5 Approve & Launch verified foreground"},
+    {"id": "S3", "control": "Replay, wrong-step token, expired TTL rejection", "tier": "JVM_HARNESS_SIMULATION", "status": "PASS", "evidence": "SystemToolsPhase2Test 6/6 + SystemToolsPhase3Test 4/4 passed"},
+    {"id": "S4", "control": "Oversized clipboard payload rejection", "tier": "JVM_HARNESS_SIMULATION", "status": "PASS", "evidence": "SystemToolsPhase3Test 4/4 passed"},
+    {"id": "S5", "control": "No hardware serial/IMEI/ANDROID_ID exposed in device_info", "tier": "PHYSICAL_RMX3521", "status": "PASS", "evidence": "Inspected live device_info output on RMX3521: device, OS, RAM, storage only"},
+    {"id": "S6", "control": "Least-privilege package visibility without QUERY_ALL_PACKAGES", "tier": "PHYSICAL_RMX3521", "status": "PASS", "evidence": "133 MAIN/LAUNCHER apps queried via narrow <queries> intent"},
+    {"id": "S7", "control": "Restricted sensitive / UNCLASSIFIED cloud fail-closed", "tier": "JVM_HARNESS_SIMULATION", "status": "PASS", "evidence": "CAHRA 11/11 privacy compliance + OkHttpCloudModelExecutorTest 21/21 + CloudConfigAndAuthTest 5/5"},
+    {"id": "S8", "control": "SHA-256 verification of on-device Gemma 3 1B INT4 weights", "tier": "PHYSICAL_RMX3521", "status": "PASS", "evidence": "584417280B sha256=1325ae366d31950f137c9c357b9fa89448b76998180c08ceaca78bba98be"},
+    {"id": "S9", "control": "No secrets/tokens persisted in Room, prefs, logs, or artifacts", "tier": "PHYSICAL_RMX3521", "status": "PASS", "evidence": "Inspected Room tables, logcat tags, and sanitized benchmarks/results outputs"},
+    {"id": "S10", "control": "Live Firebase ID token / authenticated Firestore rule live probe in Phase 2", "tier": "PHYSICAL_RMX3521", "status": "BLOCKED", "evidence": "RMX3521 signed out after Phase 1 APK uninstall; Firestore rules and Auth verified separately in Phase 8.3 & FirebaseUserProfileRepositoryTest 5/5"}
+  ]
+}

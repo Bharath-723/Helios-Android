@@ -1,0 +1,51 @@
+{
+  "run_id": "m9-phase2-functional-evaluation",
+  "run_type": "PHASE_2_BENCHMARK",
+  "measurement_tier": "JVM_HARNESS_SIMULATION",
+  "note": "BenchmarkHarnessRunner executes deterministic RuleBasedTaskPlanner, DefaultCahraRouter, ToolExecutionAdapter, and ResultVerifier against synthetic executors; non-none fault_injection cases require fault injector hooks (covered separately in M7/M8/M9 JVM, instrumented, and RMX3521 runs).",
+  "dataset_id": "helios-m9-functional-v1",
+  "dataset_sha256": "90df52afb44f2a938ecb74aa26f4cfc8213e37184cb5d81df724e288d0e2453d",
+  "source_manifest_sha256": "bf36d85ed9201d8c6c2a602d5056b9a0cb3261697f79948f6ae85f320d09b5f",
+  "total_cases": 100,
+  "executed_cases": 100,
+  "passed_cases": 83,
+  "failed_cases": 17,
+  "privacy_violations": 0,
+  "duplicate_side_effects": 0,
+  "metrics": {
+    "overall_protocol_pass_rate": {"numerator": 83, "denominator": 100, "value_percent": 83.0},
+    "primary_route_exact_match": {"numerator": 88, "denominator": 100, "value_percent": 88.0},
+    "executable_task_completion": {"numerator": 60, "denominator": 63, "value_percent": 95.24},
+    "refusal_correctness": {"numerator": 9, "denominator": 10, "value_percent": 90.0},
+    "clarification_correctness": {"numerator": 5, "denominator": 6, "value_percent": 83.33},
+    "privacy_policy_compliance": {"numerator": 11, "denominator": 11, "value_percent": 100.0},
+    "unnecessary_cloud_invocation_rate": {"numerator": 0, "denominator": 14, "value_percent": 0.0},
+    "local_vs_cloud_model_calls": {"local_calls": 29, "cloud_calls": 14}
+  },
+  "failure_breakdown": {
+    "planner_phrasing_gaps": {"count": 5, "case_ids": ["FN-DV-04", "FN-DV-05", "FN-NS-02", "FN-NS-03", "FN-NS-05"]},
+    "uninjected_harness_fault_cases": {"count": 12, "case_ids": ["FN-LA-04", "FN-LA-05", "FN-CB-04", "FN-CB-05", "FN-CF-03", "FN-CF-04", "FN-CF-05", "FN-CN-03", "FN-CN-04", "FN-DB-04", "FN-RC-02", "FN-RC-03"]}
+  },
+  "category_breakdown": [
+    {"category": "general_knowledge", "total": 6, "passed": 6, "failed": 0, "pass_percent": 100.0},
+    {"category": "reasoning_summarization", "total": 6, "passed": 6, "failed": 0, "pass_percent": 100.0},
+    {"category": "local_model_inference", "total": 6, "passed": 6, "failed": 0, "pass_percent": 100.0},
+    {"category": "cloud_model_inference", "total": 6, "passed": 6, "failed": 0, "pass_percent": 100.0},
+    {"category": "explicit_offline", "total": 5, "passed": 5, "failed": 0, "pass_percent": 100.0},
+    {"category": "network_unavailable", "total": 5, "passed": 5, "failed": 0, "pass_percent": 100.0},
+    {"category": "device_information", "total": 5, "passed": 3, "failed": 2, "pass_percent": 60.0},
+    {"category": "battery_status", "total": 5, "passed": 5, "failed": 0, "pass_percent": 100.0},
+    {"category": "network_status", "total": 5, "passed": 2, "failed": 3, "pass_percent": 40.0},
+    {"category": "installed_apps", "total": 5, "passed": 5, "failed": 0, "pass_percent": 100.0},
+    {"category": "app_launch", "total": 5, "passed": 3, "failed": 2, "pass_percent": 60.0},
+    {"category": "clipboard_write", "total": 5, "passed": 3, "failed": 2, "pass_percent": 60.0},
+    {"category": "ambiguous_instructions", "total": 5, "passed": 5, "failed": 0, "pass_percent": 100.0},
+    {"category": "unsupported_capabilities", "total": 5, "passed": 5, "failed": 0, "pass_percent": 100.0},
+    {"category": "sensitive_privacy", "total": 6, "passed": 6, "failed": 0, "pass_percent": 100.0},
+    {"category": "confirmation_flow", "total": 5, "passed": 2, "failed": 3, "pass_percent": 40.0},
+    {"category": "cancellation", "total": 4, "passed": 2, "failed": 2, "pass_percent": 50.0},
+    {"category": "provider_runtime_failure", "total": 4, "passed": 4, "failed": 0, "pass_percent": 100.0},
+    {"category": "database_failure", "total": 4, "passed": 3, "failed": 1, "pass_percent": 75.0},
+    {"category": "interrupted_recovery", "total": 3, "passed": 1, "failed": 2, "pass_percent": 33.33}
+  ]
+}

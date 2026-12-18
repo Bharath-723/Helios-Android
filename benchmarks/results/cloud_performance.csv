@@ -1,0 +1,7 @@
+workload_or_suite,status,measurement_tier,tests_passed,tests_total,suite_time_ms,ttfc_ms,e2e_ms,notes
+GENUINE_GEMINI_ADB_REVERSE,BLOCKED,PHYSICAL_RMX3521,0,0,null,null,null,"Local FastAPI backend /health returned HTTP 200 and adb reverse tcp:8080 was active, but device Firebase Auth session was signed out (Account: Sign in after Phase 1 APK uninstall cleared AndroidKeyStore); Auth bypass prohibited"
+PRODUCTION_CLOUD_RUN,BLOCKED,GCP_CLOUD_RUN,0,0,null,null,null,"Blocked because no enabled GCP billing account exists on project helios-android-346f4"
+OkHttpCloudModelExecutorTest,PASS,MOCKED_WEBSERVER_JVM,21,21,3876,null,null,"MockWebServer SSE framing, HTTP 401/403 no-retry, 429 Retry-After, bounded 500 retry, pre-partial timeout vs post-partial EOF fail, cancellation"
+CloudConfigAndAuthTest,PASS,MOCKED_WEBSERVER_JVM,5,5,222,null,null,"Fail-closed defaults, expiration enforcement, secret redaction, HTTPS release vs localhost debug"
+FirebaseCloudTokenIntegrationTest,PASS,MOCKED_WEBSERVER_JVM,2,2,330,null,null,"Single 401 Firebase ID token refresh cap and clean sign-out reset"
+CloudIntegrationEndToEndTest,PASS,MOCKED_WEBSERVER_JVM,6,6,2208,null,null,"SSE streaming with Room retry without HTTP rerun, fallback L2C/C2L, cancel cleanup"

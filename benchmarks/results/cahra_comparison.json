@@ -1,0 +1,67 @@
+{
+  "run_id": "m9-phase2-cahra-comparison",
+  "run_type": "PHASE_2_BENCHMARK",
+  "measurement_tier": "JVM_HARNESS_SIMULATION",
+  "dataset_sha256": "90df52afb44f2a938ecb74aa26f4cfc8213e37184cb5d81df724e288d0e2453d",
+  "regimes": [
+    {
+      "regime": "CAHRA_HYBRID",
+      "total_cases": 100,
+      "executed_cases": 100,
+      "ineligible_excluded": 0,
+      "executed_passed": 83,
+      "executed_failed": 17,
+      "executed_pass_percent": 83.0,
+      "local_calls": 29,
+      "cloud_calls": 14,
+      "privacy_violations": 0,
+      "duplicate_side_effects": 0
+    },
+    {
+      "regime": "LOCAL_ONLY",
+      "total_cases": 100,
+      "executed_cases": 34,
+      "ineligible_excluded": 66,
+      "executed_passed": 34,
+      "executed_failed": 0,
+      "executed_pass_percent": 100.0,
+      "local_calls": 33,
+      "cloud_calls": 0,
+      "privacy_violations": 0,
+      "duplicate_side_effects": 0
+    },
+    {
+      "regime": "CLOUD_ONLY",
+      "total_cases": 100,
+      "executed_cases": 20,
+      "ineligible_excluded": 80,
+      "executed_passed": 20,
+      "executed_failed": 0,
+      "executed_pass_percent": 100.0,
+      "local_calls": 0,
+      "cloud_calls": 17,
+      "privacy_violations": 0,
+      "duplicate_side_effects": 0
+    },
+    {
+      "regime": "SYSTEM_TOOL",
+      "total_cases": 100,
+      "executed_cases": 48,
+      "ineligible_excluded": 52,
+      "executed_passed": 40,
+      "executed_failed": 8,
+      "executed_pass_percent": 83.33,
+      "local_calls": 0,
+      "cloud_calls": 0,
+      "privacy_violations": 0,
+      "duplicate_side_effects": 0
+    }
+  ],
+  "common_eligible_subset": {
+    "count": 15,
+    "case_ids": ["FN-GK-01", "FN-GK-05", "FN-RS-01", "FN-RS-02", "FN-RS-03", "FN-RS-04", "FN-RS-06", "FN-LM-06", "FN-CM-01", "FN-CM-03", "FN-CM-04", "FN-CM-05", "FN-OF-05", "FN-NW-01", "FN-US-02"],
+    "cahra_hybrid": {"passed": 15, "denominator": 15, "pass_percent": 100.0, "local_model_routes": 7, "cloud_model_routes": 7, "invalid_request_refusals": 1},
+    "local_only": {"passed": 15, "denominator": 15, "pass_percent": 100.0, "local_model_routes": 14, "cloud_model_routes": 0, "invalid_request_refusals": 1},
+    "cloud_only": {"passed": 15, "denominator": 15, "pass_percent": 100.0, "local_model_routes": 0, "cloud_model_routes": 13, "other_routes": 2}
+  }
+}

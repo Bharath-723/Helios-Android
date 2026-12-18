@@ -1,0 +1,22 @@
+{
+  "run_id": "m9-phase2-reliability-matrix",
+  "dataset_sha256": "90df52afb44f2a938ecb74aa26f4cfc8213e37184cb5d81df724e288d0e2453d",
+  "jvm_regression_fresh_run": {"suites": 35, "tests": 249, "passed": 249, "failed": 0, "skipped": 0},
+  "instrumented_phase1_frozen_baseline": {"suites": 11, "tests": 32, "passed": 32, "failed": 0, "skipped": 0, "note": "Verified in M9 Phase 1 against identical APK SHA-256 c2767bae7b59ebdf29fc95266e57430454c045c456cd75e419cab5a5cbd2cd78"},
+  "matrix": [
+    {"id": "R1", "scenario": "Cold launch & 6-row baseline restoration", "tier": "PHYSICAL_RMX3521", "status": "PASS", "evidence": "N=5 am start -W median 2713ms; Logcat fatal errors = 0"},
+    {"id": "R2", "scenario": "Local CPU inference stability across repeated turns (N=5 x 2)", "tier": "PHYSICAL_RMX3521", "status": "PASS", "evidence": "Workload A median totalMs=13992ms, Workload B median totalMs=6008ms, battery temp 37.9C->37.0C"},
+    {"id": "R3", "scenario": "Unconstrained local decode ceiling behavior", "tier": "PHYSICAL_RMX3521", "status": "PASS_WITH_FINDING", "evidence": "Completed cleanly without crash (181358ms, 699 chunks) but revealed maxNumTokens=null unbounded decode"},
+    {"id": "R4", "scenario": "Local CPU generation cancellation mid-decode", "tier": "PHYSICAL_RMX3521", "status": "PASS", "evidence": "uiClearedMs=3539 (tapSubmitted=161ms), task_executions=CANCELLED, 0 partial assistant rows"},
+    {"id": "R5", "scenario": "Live offline / network disconnect enforcement", "tier": "PHYSICAL_RMX3521", "status": "PASS", "evidence": "svc wifi/data disabled -> network_status reported Disconnected (no active network connection)"},
+    {"id": "R6", "scenario": "Process kill (am force-stop) during EXECUTING launch_app", "tier": "PHYSICAL_RMX3521", "status": "PASS", "evidence": "Restart reconciled syn-interrupted-launch-req-1 -> UNCERTAIN_OUTCOME; Settings never relaunched (mCurrentFocus=MainActivity)"},
+    {"id": "R7", "scenario": "Transactional outbox flush & idempotency across 6 restarts (1000 rows)", "tier": "PHYSICAL_RMX3521", "status": "PASS", "evidence": "chat_messages 1000->1001, pending_assistant_responses 1->0, stayed 1001 across 6 force-stop restarts"},
+    {"id": "R8", "scenario": "Genuine authenticated Gemini SSE failure/recovery on device", "tier": "PHYSICAL_RMX3521", "status": "BLOCKED", "evidence": "Device Account chip signed out (Phase 1 APK uninstall cleared KeyStore); MockWebServer SSE covers 21/21 fault cases"},
+    {"id": "R9", "scenario": "Mocked SSE 401/403/429/500, idle timeout, and EOF without [DONE]", "tier": "MOCKED_WEBSERVER_JVM", "status": "PASS", "evidence": "OkHttpCloudModelExecutorTest 21/21 + FirebaseCloudTokenIntegrationTest 2/2 passed in fresh JVM run"},
+    {"id": "R10", "scenario": "Cloud->Local and Local->Cloud fallback integrity", "tier": "JVM_HARNESS_SIMULATION", "status": "PASS", "evidence": "CloudIntegrationEndToEndTest 6/6 + CAHRA cases (FN-PF-01..04, FN-CM-05..06) passed"},
+    {"id": "R11", "scenario": "Content-verified completion acknowledgment reconciliation", "tier": "JVM_HARNESS_SIMULATION", "status": "PASS", "evidence": "M9Phase1AckIntegrityTest 7/7 passed"},
+    {"id": "R12", "scenario": "Room v1->v2->v3 schema migrations & fault-injected outbox writes", "tier": "ANDROID_INSTRUMENTED_PHASE1", "status": "PASS", "evidence": "HeliosDatabaseMigrationAndLedgerTest, M8Phase3FaultInjectionInstrumentedTest, M8Phase3_1OutboxInstrumentedTest passed on RMX3521"},
+    {"id": "R13", "scenario": "Supersede race protection on overlapping tool submissions", "tier": "PHYSICAL_RMX3521", "status": "PASS", "evidence": "Observed superseded confirmation tasks recorded as CANCELLED (error_code=SUPERSEDED) with 0 duplicate executions"},
+    {"id": "R14", "scenario": "Rapid cancel/resubmit & stale generation ownership guard", "tier": "JVM_HARNESS_SIMULATION", "status": "PASS", "evidence": "M8Phase1VerificationAndRaceTest 6/6 passed"}
+  ]
+}

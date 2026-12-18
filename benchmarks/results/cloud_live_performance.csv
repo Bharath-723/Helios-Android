@@ -1,0 +1,11 @@
+metric_name,environment,status,n_measured,observations_ms,median_ms,min_ms,max_ms,notes
+backend_health_http_200,LOCAL_HOST_WINDOWS,PASS,1,[],null,null,null,"http://127.0.0.1:8080/health returned HTTP 200 (v0.5.0 development, provider_configured=true, auth_enabled=true, chat_endpoint_enabled=true)"
+adb_reverse_tcp_8080,PHYSICAL_RMX3521_LOCAL_AUTHENTICATED_PROXY,PASS,1,[],null,null,null,"UsbFfs tcp:8080 tcp:8080 verified active after wakeup check"
+android_network_validated,PHYSICAL_RMX3521_LOCAL_AUTHENTICATED_PROXY,PASS,1,[],null,null,null,"MOBILE[LTE] CONNECTED with INTERNET and VALIDATED capabilities"
+firebase_id_token_acquisition_latency,PHYSICAL_RMX3521_LOCAL_AUTHENTICATED_PROXY,BLOCKED,0,[],null,null,null,"Blocked: RMX3521 Firebase Auth signed out (Account: Sign in); user skipped manual sign-in"
+http_connection_and_headers_latency,PHYSICAL_RMX3521_LOCAL_AUTHENTICATED_PROXY,BLOCKED,0,[],null,null,null,"Blocked pending Firebase authenticated session and cloud config on RMX3521"
+first_sse_response_chunk_latency,PHYSICAL_RMX3521_LOCAL_AUTHENTICATED_PROXY,BLOCKED,0,[],null,null,null,"Blocked pending Firebase authenticated session and cloud config on RMX3521"
+first_visible_response_latency,PHYSICAL_RMX3521_LOCAL_AUTHENTICATED_PROXY,BLOCKED,0,[],null,null,null,"Blocked pending Firebase authenticated session and cloud config on RMX3521"
+end_to_end_genuine_gemini_latency,PHYSICAL_RMX3521_LOCAL_AUTHENTICATED_PROXY,BLOCKED,0,[],null,null,null,"Blocked pending Firebase authenticated session and cloud config on RMX3521"
+genuine_cloud_cancellation_latency,PHYSICAL_RMX3521_LOCAL_AUTHENTICATED_PROXY,BLOCKED,0,[],null,null,null,"Blocked pending Firebase authenticated session and cloud config on RMX3521"
+genuine_cloud_fallback_behavior,PHYSICAL_RMX3521_LOCAL_AUTHENTICATED_PROXY,BLOCKED,0,[],null,null,null,"Blocked pending Firebase authenticated session and cloud config on RMX3521"
